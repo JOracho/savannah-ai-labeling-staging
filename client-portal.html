@@ -413,12 +413,16 @@ const supabase = {
 async function ensureNeonProfile(user) {
   const portalMode = new URLSearchParams(window.location.search).get('portal');
   const requestedRole = ({ annotator: 'annotator', reviewer: 'reviewer', teamlead: 'team_lead' })[portalMode] || null;
-  const result = await callNeonFunction('https://br-calm-cherry-b973fs8j-savannahapi.compute.c-7.eu-central-1.aws.neon.tech/profile/ensure', {
-    full_name: user.user_metadata?.full_name || user.name || null,
-    requested_role: requestedRole
-  });
+  const result = await callNeonFunction('https://br-calm-cherry-b973fs8j-savannahapi.compute.c-7.eu-central-1.aws.neon.tech/profile/ensure', { full_name: user.user_metadata?.full_name || user.name || null });
   if (result.error || !result.data?.success) throw result.error || new Error(result.data?.error || 'Unable to prepare your Savannah profile.');
-  return { ...user, app_metadata: { ...(user.app_metadata || {}), role: result.data.profile.role, account_status: result.data.profile.account_status || 'active', requested_role: result.data.profile.requested_role || null } };
+  if (requestedRole) {
+    const { error: requestError } = await neon.from('profiles').update({ account_status: 'pending', requested_role: requestedRole }).eq('id', user.id).eq('role', 'client').eq('account_status', 'active');
+    if (requestError) throw requestError;
+  }
+  const { data: profile, error: profileError } = await neon.from('profiles').select('role,account_status,requested_role').eq('id', user.id).maybeSingle();
+  if (profileError) throw profileError;
+  if (!profile) throw new Error('Your Savannah profile could not be found.');
+  return { ...user, app_metadata: { ...(user.app_metadata || {}), role: profile.role, account_status: profile.account_status, requested_role: profile.requested_role || null } };
 }
 const $ = (id) => document.getElementById(id);
 let mode = window.SAVANNAH_AUTH_MODE || 'login';
@@ -937,10 +941,8 @@ let teamLeadAccounts=[];
 
 async function loadPendingStaffAccounts(){
   const root=$('pendingStaffAccounts');root.replaceChildren();
-  const {data,error}=await supabase.functions.invoke('manage-annotators',{body:{action:'list_pending_accounts'}});
+  const {data:pending,error}=await supabase.from('profiles').select('id,email,full_name,role,requested_role,account_status').eq('account_status','pending').in('requested_role',['annotator','reviewer','team_lead']).order('created_at',{ascending:false});
   if(error)throw error;
-  if(!data?.success)throw new Error(data?.error||'Unable to load pending staff accounts.');
-  const pending=data.pending_accounts||[];
   if(!pending.length){const empty=document.createElement('p');empty.className='hint';empty.textContent='No staff accounts are waiting for activation.';root.append(empty);return;}
   for(const account of pending){
     const card=document.createElement('article');card.className='subpanel';
@@ -955,13 +957,13 @@ async function loadPendingStaffAccounts(){
     activate.addEventListener('click',async()=>{
       activate.disabled=true;
       try{
-        const result=await supabase.functions.invoke('manage-annotators',{body:{action:'activate_account',user_id:account.id,role:role.value}});
+        const result=await callNeonRpc('admin_set_profile_role',{target_user_id:account.id,new_role:role.value});
         if(result.error)throw result.error;
-        if(!result.data?.success)throw new Error(result.data?.error||'Unable to activate account.');
+        if(!result.data)throw new Error('The account activation was not confirmed.');
         message('pendingStaffAccountsMessage',(account.full_name||account.email)+' has been activated as '+role.options[role.selectedIndex].text+'. Ask them to sign out and sign back in.','success');
         await loadPendingStaffAccounts();await loadAnnotatorAccounts();
-        const leads=await supabase.functions.invoke('manage-annotators',{body:{action:'list_team_leads'}});
-        if(!leads.error){teamLeadAccounts=leads.data.team_leads||[];const select=$('assignmentTeamLead');select.replaceChildren();const none=document.createElement('option');none.value='';none.textContent='Not allocated to a team lead';select.append(none);for(const lead of teamLeadAccounts){const option=document.createElement('option');option.value=lead.id;option.textContent=(lead.full_name?lead.full_name+' · ':'')+lead.email;select.append(option);}}
+        const leads=await supabase.from('profiles').select('id,email,full_name').eq('role','team_lead').eq('account_status','active').order('email',{ascending:true});
+        if(!leads.error){teamLeadAccounts=leads.data||[];const select=$('assignmentTeamLead');select.replaceChildren();const none=document.createElement('option');none.value='';none.textContent='Not allocated to a team lead';select.append(none);for(const lead of teamLeadAccounts){const option=document.createElement('option');option.value=lead.id;option.textContent=(lead.full_name?lead.full_name+' · ':'')+lead.email;select.append(option);}}
       }catch(err){message('pendingStaffAccountsMessage',err.message||'Unable to activate account.','error');activate.disabled=false;}
     });
     controls.append(role,activate);card.append(name,email,status,controls);root.append(card);
@@ -969,10 +971,9 @@ async function loadPendingStaffAccounts(){
 }
 
 async function loadAnnotatorAccounts(){
-  const {data,error}=await supabase.functions.invoke('manage-annotators',{body:{action:'list'}});
+  const {data,error}=await supabase.from('profiles').select('id,email,full_name').eq('role','annotator').eq('account_status','active').order('email',{ascending:true});
   if(error) throw error;
-  if(!data?.success) throw new Error(data?.error||'Unable to load annotator accounts.');
-  annotatorAccounts=data.annotators||[];
+  annotatorAccounts=data||[];
   const select=$('assignmentAnnotator');
   select.replaceChildren();
   if(!annotatorAccounts.length){
@@ -991,10 +992,11 @@ $('promoteAnnotatorForm').addEventListener('submit',async(e)=>{
   e.preventDefault();
   const button=$('promoteAnnotatorButton');button.disabled=true;
   try{
-    const {data,error}=await supabase.functions.invoke('manage-annotators',{body:{action:'promote',email:$('annotatorEmail').value.trim()}});
-    if(error)throw error;
-    if(!data?.success)throw new Error(data?.error||'Unable to activate this account.');
-    message('annotatorAdminMessage',data.message||'Annotator access activated. Ask the user to sign out and sign back in.','success');
+    const {data:target,error:lookupError}=await supabase.from('profiles').select('id').eq('email',$('annotatorEmail').value.trim().toLowerCase()).maybeSingle();
+    if(lookupError)throw lookupError;if(!target)throw new Error('No registered account was found for that email.');
+    const {data,error}=await callNeonRpc('admin_set_profile_role',{target_user_id:target.id,new_role:'annotator'});
+    if(error)throw error;if(!data)throw new Error('Account activation was not confirmed.');
+    message('annotatorAdminMessage','Labeler access activated. Ask the user to sign out and sign back in.','success');
     $('annotatorEmail').value='';
     await loadAnnotatorAccounts();
   }catch(err){message('annotatorAdminMessage',err.message||'Unable to activate annotator access.','error');}
@@ -1005,10 +1007,11 @@ $('promoteReviewerForm').addEventListener('submit',async(e)=>{
  e.preventDefault();
  const button=$('promoteReviewerButton');button.disabled=true;
  try{
-  const {data,error}=await supabase.functions.invoke('manage-annotators',{body:{action:'promote_reviewer',email:$('reviewerEmail').value.trim()}});
-  if(error)throw error;
-  if(!data?.success)throw new Error(data?.error||'Unable to activate this reviewer account.');
-  message('reviewerAdminMessage',data.message||'QA/QC access activated. Ask the user to sign out and back in.','success');
+  const {data:target,error:lookupError}=await supabase.from('profiles').select('id').eq('email',$('reviewerEmail').value.trim().toLowerCase()).maybeSingle();
+  if(lookupError)throw lookupError;if(!target)throw new Error('No registered account was found for that email.');
+  const {data,error}=await callNeonRpc('admin_set_profile_role',{target_user_id:target.id,new_role:'reviewer'});
+  if(error)throw error;if(!data)throw new Error('Account activation was not confirmed.');
+  message('reviewerAdminMessage','QA Reviewer access activated. Ask the user to sign out and back in.','success');
   $('reviewerEmail').value='';
  }catch(err){message('reviewerAdminMessage',err.message||'Unable to activate reviewer access.','error');}
  finally{button.disabled=false;}
@@ -1017,7 +1020,7 @@ $('promoteReviewerForm').addEventListener('submit',async(e)=>{
 
 $('promoteTeamLeadForm').addEventListener('submit',async(e)=>{
  e.preventDefault();const button=$('promoteTeamLeadButton');button.disabled=true;
- try{const {data,error}=await supabase.functions.invoke('manage-annotators',{body:{action:'promote_team_lead',email:$('teamLeadEmail').value.trim()}});if(error)throw error;if(!data?.success)throw new Error(data?.error||'Unable to activate team lead.');message('teamLeadAdminMessage',data.message||'Team lead access activated.','success');$('teamLeadEmail').value='';const {data:tl,error:tle}=await supabase.functions.invoke('manage-annotators',{body:{action:'list_team_leads'}});if(tle)throw tle;teamLeadAccounts=tl.team_leads||[];const ts=$('assignmentTeamLead');ts.replaceChildren();const none=document.createElement('option');none.value='';none.textContent='Not allocated to a team lead';ts.append(none);for(const lead of teamLeadAccounts){const o=document.createElement('option');o.value=lead.id;o.textContent=(lead.full_name?lead.full_name+' · ':'')+lead.email;ts.append(o);}}
+ try{const {data:target,error:lookupError}=await supabase.from('profiles').select('id').eq('email',$('teamLeadEmail').value.trim().toLowerCase()).maybeSingle();if(lookupError)throw lookupError;if(!target)throw new Error('No registered account was found for that email.');const {data,error}=await callNeonRpc('admin_set_profile_role',{target_user_id:target.id,new_role:'team_lead'});if(error)throw error;if(!data)throw new Error('Account activation was not confirmed.');message('teamLeadAdminMessage','Team Leader access activated. Ask the user to sign out and back in.','success');$('teamLeadEmail').value='';const {data:tl,error:tle}=await supabase.from('profiles').select('id,email,full_name').eq('role','team_lead').eq('account_status','active').order('email',{ascending:true});if(tle)throw tle;teamLeadAccounts=tl||[];const ts=$('assignmentTeamLead');ts.replaceChildren();const none=document.createElement('option');none.value='';none.textContent='Not allocated to a team lead';ts.append(none);for(const lead of teamLeadAccounts){const o=document.createElement('option');o.value=lead.id;o.textContent=(lead.full_name?lead.full_name+' · ':'')+lead.email;ts.append(o);}}
  catch(err){message('teamLeadAdminMessage',err.message||'Unable to activate team lead.','error');}finally{button.disabled=false;}
 });
 
