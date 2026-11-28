@@ -36,13 +36,14 @@ const enc = encodeURIComponent;
 const uuidPattern = /^[0-9a-f-]{36}$/i;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 async function getProfile(token, userId) {
-  const r = await dataApi(`/profiles?select=id,email,full_name,company_name,phone,role&id=eq.${enc(userId)}&limit=1`, token);
+  const r = await dataApi(`/profiles?select=id,email,full_name,company_name,phone,role,account_status,requested_role&id=eq.${enc(userId)}&limit=1`, token);
   if (!r.response.ok) throw new Error("Unable to verify the signed-in Savannah profile.");
   return Array.isArray(r.data) ? r.data[0] || null : null;
 }
-async function listProfiles(token, role) {
-  const filter = role ? `&role=eq.${enc(role)}` : "";
-  const r = await dataApi(`/profiles?select=id,email,full_name,role&order=created_at.desc${filter}&limit=1000`, token);
+async function listProfiles(token, role, status) {
+  const filters = [role ? `role=eq.${enc(role)}` : "", status ? `account_status=eq.${enc(status)}` : ""].filter(Boolean);
+  const filter = filters.length ? "&" + filters.join("&") : "";
+  const r = await dataApi(`/profiles?select=id,email,full_name,role,account_status,requested_role&order=created_at.desc${filter}&limit=1000`, token);
   if (!r.response.ok) throw new Error("Unable to load Savannah accounts.");
   return Array.isArray(r.data) ? r.data : [];
 }
@@ -75,13 +76,23 @@ export default {
       // The Neon Data API validates this bearer token and enforces RLS on each operation.
       const caller = await getProfile(token, claims.sub);
       if (url.pathname === "/profile/ensure") {
-        if (caller) return json({ success: true, profile: caller, created: false }, 200, headers);
         const body = await request.json().catch(() => ({}));
         const fullName = typeof body.full_name === "string" ? body.full_name.trim().slice(0, 120) : "";
+        const requestedRole = ["annotator", "reviewer", "team_lead"].includes(body.requested_role) ? body.requested_role : null;
+        if (caller) {
+          let profile = caller;
+          if (requestedRole && profile.role === "client" && profile.account_status === "active") {
+            profile = await patchProfile(token, profile.id, { account_status: "pending", requested_role: requestedRole });
+          } else if (requestedRole && profile.account_status === "pending" && !profile.requested_role) {
+            profile = await patchProfile(token, profile.id, { requested_role: requestedRole });
+          }
+          return json({ success: true, profile, created: false }, 200, headers);
+        }
         const email = typeof claims.email === "string" ? claims.email.trim().toLowerCase().slice(0, 254) : null;
+        const staffSignup = Boolean(requestedRole);
         const inserted = await dataApi("/profiles", token, {
           method: "POST", headers: { Prefer: "return=representation" },
-          body: JSON.stringify({ id: claims.sub, email, full_name: fullName || null, role: "client" })
+          body: JSON.stringify({ id: claims.sub, email, full_name: fullName || null, role: "client", account_status: staffSignup ? "pending" : "active", requested_role: requestedRole })
         });
         if (!inserted.response.ok) {
           if (inserted.response.status === 409) {
@@ -94,6 +105,7 @@ export default {
       }
       if (url.pathname !== "/manage-annotators") return json({ error: "Not found." }, 404, headers);
       if (!caller) return json({ error: "Create your Savannah profile before using this workspace." }, 403, headers);
+      if (caller.account_status !== "active") return json({ error: "Your Savannah account is awaiting administrator activation." }, 403, headers);
       const body = await request.json().catch(() => ({}));
       const action = typeof body.action === "string" ? body.action : "list";
       const role = caller.role;
@@ -108,8 +120,22 @@ export default {
       } else if (role !== "admin") {
         return json({ error: "Administrator access is required." }, 403, headers);
       }
+      if (action === "list_pending_accounts") {
+        const pending_accounts = (await listProfiles(token, null, "pending")).map(p => ({ id: p.id, email: p.email || "", full_name: p.full_name || "", role: p.role, requested_role: p.requested_role || null, account_status: p.account_status }));
+        return json({ success: true, pending_accounts }, 200, headers);
+      }
+      if (action === "activate_account") {
+        const userId = typeof body.user_id === "string" ? body.user_id : "";
+        const requested = typeof body.role === "string" ? body.role : "";
+        if (!uuidPattern.test(userId)) return json({ error: "A valid account ID is required." }, 400, headers);
+        if (!["annotator", "reviewer", "team_lead"].includes(requested)) return json({ error: "Choose Labeler, QA Reviewer or Team Leader." }, 400, headers);
+        const target = (await listProfiles(token, null, "pending")).find(p => p.id === userId);
+        if (!target) return json({ error: "This account is no longer pending. Refresh the pending account list." }, 404, headers);
+        const activated = await patchProfile(token, target.id, { role: requested, account_status: "active", requested_role: null });
+        return json({ success: true, profile: activated, message: `${requested.replace("_", " ")} account activated. Ask the user to sign out and sign back in.` }, 200, headers);
+      }
       if (action === "list") {
-        return json({ success: true, annotators: (await listProfiles(token, "annotator")).map(p => ({ id: p.id, email: p.email || "", full_name: p.full_name || "" })) }, 200, headers);
+        return json({ success: true, annotators: (await listProfiles(token, "annotator", "active")).map(p => ({ id: p.id, email: p.email || "", full_name: p.full_name || "" })) }, 200, headers);
       }
       if (["promote", "promote_reviewer", "promote_team_lead"].includes(action)) {
         const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
@@ -119,11 +145,11 @@ export default {
         if (!target) return json({ error: "No account was found for that email. Ask the person to create a Savannah account first." }, 404, headers);
         if (target.role === "admin") return json({ error: "An administrator account cannot be converted to another role." }, 409, headers);
         const newRole = action === "promote" ? "annotator" : action === "promote_reviewer" ? "reviewer" : "team_lead";
-        await patchProfile(token, target.id, { role: newRole });
+        await patchProfile(token, target.id, { role: newRole, account_status: "active", requested_role: null });
         return json({ success: true, [newRole]: { id: target.id, email: target.email || email, full_name: target.full_name || "" }, message: `${newRole.replace("_", " ")} access activated. The user should sign out and sign back in.` }, 200, headers);
       }
       if (action === "list_team_leads") {
-        const team_leads = (await listProfiles(token, "team_lead")).map(p => ({ id: p.id, email: p.email || "", full_name: p.full_name || "" }));
+        const team_leads = (await listProfiles(token, "team_lead", "active")).map(p => ({ id: p.id, email: p.email || "", full_name: p.full_name || "" }));
         return json({ success: true, team_leads }, 200, headers);
       }
       if (action === "list_team_workload") {
