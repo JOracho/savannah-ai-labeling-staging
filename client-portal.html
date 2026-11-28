@@ -1607,7 +1607,7 @@ async function loadAdminPanel(){
      $('attachSuperviselyButton').disabled=false;
    }
  }
- const {data:clientProfiles,error:clientProfilesError}=await supabase.from('profiles').select('id,email,full_name,role').eq('role','client').order('email',{ascending:true});
+ const {data:clientProfiles,error:clientProfilesError}=await supabase.from('profiles').select('id,email,full_name,role').eq('role','client').eq('account_status','active').order('email',{ascending:true});
  if(clientProfilesError)throw clientProfilesError;
  adminClientProfiles=clientProfiles||[];
  try{await loadAdminProjectRequests();}catch(err){message('adminProjectRequestsMessage','Unable to load project requests: '+err.message,'error');}
