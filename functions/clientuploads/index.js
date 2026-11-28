@@ -29,7 +29,7 @@ async function signedS3Url(method, key, expiresIn, contentType) {
   const path = "/" + BUCKET + "/" + key.split("/").map(awsEncode).join("/");
   const url = new URL(endpoint.origin + path);
   const now = new Date();
-  const stamp = now.toISOString().replace(/[-:.]/g, "");
+  const stamp = now.toISOString().slice(0, 19).replace(/[-:]/g, "") + "Z";
   const day = stamp.slice(0, 8);
   const scope = day + "/" + AWS_REGION + "/s3/aws4_request";
   const params = {
