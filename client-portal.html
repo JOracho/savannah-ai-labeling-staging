@@ -998,7 +998,7 @@ $('promoteAnnotatorForm').addEventListener('submit',async(e)=>{
     if(error)throw error;if(!data)throw new Error('Account activation was not confirmed.');
     message('annotatorAdminMessage','Labeler access activated. Ask the user to sign out and sign back in.','success');
     $('annotatorEmail').value='';
-    await loadAnnotatorAccounts();
+    await loadAnnotatorAccounts();await loadPendingStaffAccounts();
   }catch(err){message('annotatorAdminMessage',err.message||'Unable to activate annotator access.','error');}
   finally{button.disabled=false;}
 });
@@ -1012,7 +1012,7 @@ $('promoteReviewerForm').addEventListener('submit',async(e)=>{
   const {data,error}=await callNeonRpc('admin_set_profile_role',{target_user_id:target.id,new_role:'reviewer'});
   if(error)throw error;if(!data)throw new Error('Account activation was not confirmed.');
   message('reviewerAdminMessage','QA Reviewer access activated. Ask the user to sign out and back in.','success');
-  $('reviewerEmail').value='';
+  $('reviewerEmail').value='';await loadPendingStaffAccounts();
  }catch(err){message('reviewerAdminMessage',err.message||'Unable to activate reviewer access.','error');}
  finally{button.disabled=false;}
 });
@@ -1020,7 +1020,7 @@ $('promoteReviewerForm').addEventListener('submit',async(e)=>{
 
 $('promoteTeamLeadForm').addEventListener('submit',async(e)=>{
  e.preventDefault();const button=$('promoteTeamLeadButton');button.disabled=true;
- try{const {data:target,error:lookupError}=await supabase.from('profiles').select('id').eq('email',$('teamLeadEmail').value.trim().toLowerCase()).maybeSingle();if(lookupError)throw lookupError;if(!target)throw new Error('No registered account was found for that email.');const {data,error}=await callNeonRpc('admin_set_profile_role',{target_user_id:target.id,new_role:'team_lead'});if(error)throw error;if(!data)throw new Error('Account activation was not confirmed.');message('teamLeadAdminMessage','Team Leader access activated. Ask the user to sign out and back in.','success');$('teamLeadEmail').value='';const {data:tl,error:tle}=await supabase.from('profiles').select('id,email,full_name').eq('role','team_lead').eq('account_status','active').order('email',{ascending:true});if(tle)throw tle;teamLeadAccounts=tl||[];const ts=$('assignmentTeamLead');ts.replaceChildren();const none=document.createElement('option');none.value='';none.textContent='Not allocated to a team lead';ts.append(none);for(const lead of teamLeadAccounts){const o=document.createElement('option');o.value=lead.id;o.textContent=(lead.full_name?lead.full_name+' · ':'')+lead.email;ts.append(o);}}
+ try{const {data:target,error:lookupError}=await supabase.from('profiles').select('id').eq('email',$('teamLeadEmail').value.trim().toLowerCase()).maybeSingle();if(lookupError)throw lookupError;if(!target)throw new Error('No registered account was found for that email.');const {data,error}=await callNeonRpc('admin_set_profile_role',{target_user_id:target.id,new_role:'team_lead'});if(error)throw error;if(!data)throw new Error('Account activation was not confirmed.');message('teamLeadAdminMessage','Team Leader access activated. Ask the user to sign out and back in.','success');$('teamLeadEmail').value='';const {data:tl,error:tle}=await supabase.from('profiles').select('id,email,full_name').eq('role','team_lead').eq('account_status','active').order('email',{ascending:true});if(tle)throw tle;teamLeadAccounts=tl||[];const ts=$('assignmentTeamLead');ts.replaceChildren();const none=document.createElement('option');none.value='';none.textContent='Not allocated to a team lead';ts.append(none);for(const lead of teamLeadAccounts){const o=document.createElement('option');o.value=lead.id;o.textContent=(lead.full_name?lead.full_name+' · ':'')+lead.email;ts.append(o);}await loadPendingStaffAccounts();}
  catch(err){message('teamLeadAdminMessage',err.message||'Unable to activate team lead.','error');}finally{button.disabled=false;}
 });
 
