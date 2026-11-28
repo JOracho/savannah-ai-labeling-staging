@@ -709,7 +709,7 @@ function setMode(next) {
 $('loginTab').addEventListener('click',()=>setMode('login'));
 $('signupTab').addEventListener('click',()=>{setMode('signup');$('forgotPasswordLink').classList.add('hidden');});
 $('loginTab').addEventListener('click',()=>{$('forgotPasswordLink').classList.remove('hidden');});
-$('pendingSignOut').addEventListener('click',async()=>{await neon.auth.signOut();currentPortalUser=null;$('pendingSignOut').classList.add('hidden');$('authForm').classList.remove('hidden');$('forgotPasswordLink').classList.remove('hidden');message('authMessage','You have signed out. You can sign in again after the administrator activates your account.','success');});
+$('pendingSignOut').addEventListener('click',async()=>{await neon.auth.signOut();currentPortalUser=null;$('pendingSignOut').classList.add('hidden');$('authForm').classList.remove('hidden');$('forgotPasswordLink').classList.remove('hidden');setMode('login');message('authMessage','You have signed out. You can sign in again after the administrator activates your account.','success');});
 $('authForm').addEventListener('submit',async(e)=>{
  e.preventDefault(); $('authSubmit').disabled=true;
  try {
