@@ -26,6 +26,7 @@ a{color:inherit}.topbar{background:var(--green);color:#fff;padding:14px 0}.wrap{
     <button class="btn" id="authSubmit" type="submit" style="margin-top:18px">Sign in</button>
   </form>
   <div id="authMessage" class="notice hidden" role="status"></div>
+  <button id="pendingSignOut" class="btn secondary hidden" type="button" style="margin-top:10px">Sign out</button>
   <form id="verifyEmailForm" class="hidden">
     <p class="muted">Enter the verification code sent to your email address.</p>
     <label for="verificationCode">Email verification code</label>
@@ -190,7 +191,10 @@ a{color:inherit}.topbar{background:var(--green);color:#fff;padding:14px 0}.wrap{
     </section>
     <section class="subpanel" style="margin-top:18px">
       <h3 style="color:var(--green);font: bold 24px Georgia,serif;margin:0 0 6px">Manage annotators</h3>
-      <p class="muted">Annotators first create a Savannah account using the sign-up tab. Enter their registered email below to activate annotator access. They must sign out and back in after activation.</p>
+      <p class="muted">Staff can register from their role-specific portal and sign in successfully. New staff accounts remain pending until you approve and activate them here.</p>
+      <h4 style="margin:16px 0 8px;color:var(--green)">Pending staff accounts</h4>
+      <div id="pendingStaffAccounts" class="project-list"><p class="hint">Loading pending accounts…</p></div>
+      <div id="pendingStaffAccountsMessage" class="notice hidden" role="status"></div>
       <form id="promoteAnnotatorForm">
         <label for="annotatorEmail">Annotator account email</label>
         <input id="annotatorEmail" type="email" required placeholder="annotator@example.com">
@@ -407,9 +411,14 @@ const supabase = {
   }}
 };
 async function ensureNeonProfile(user) {
-  const result = await callNeonFunction('https://br-calm-cherry-b973fs8j-savannahapi.compute.c-7.eu-central-1.aws.neon.tech/profile/ensure', { full_name: user.user_metadata?.full_name || user.name || null });
+  const portalMode = new URLSearchParams(window.location.search).get('portal');
+  const requestedRole = ({ annotator: 'annotator', reviewer: 'reviewer', teamlead: 'team_lead' })[portalMode] || null;
+  const result = await callNeonFunction('https://br-calm-cherry-b973fs8j-savannahapi.compute.c-7.eu-central-1.aws.neon.tech/profile/ensure', {
+    full_name: user.user_metadata?.full_name || user.name || null,
+    requested_role: requestedRole
+  });
   if (result.error || !result.data?.success) throw result.error || new Error(result.data?.error || 'Unable to prepare your Savannah profile.');
-  return { ...user, app_metadata: { ...(user.app_metadata || {}), role: result.data.profile.role } };
+  return { ...user, app_metadata: { ...(user.app_metadata || {}), role: result.data.profile.role, account_status: result.data.profile.account_status || 'active', requested_role: result.data.profile.requested_role || null } };
 }
 const $ = (id) => document.getElementById(id);
 let mode = window.SAVANNAH_AUTH_MODE || 'login';
@@ -687,13 +696,16 @@ function setMode(next) {
   mode=next; window.SAVANNAH_AUTH_MODE=next; $('loginTab').classList.toggle('active',mode==='login'); $('signupTab').classList.toggle('active',mode==='signup');
   $('nameField').classList.toggle('hidden',mode!=='signup'); $('fullName').required=mode==='signup';
   $('authTitle').textContent=mode==='login'?'Welcome back':'Create your Savannah account';
-  $('authIntro').textContent=mode==='login'?'Sign in to open your Savannah workspace.':'Register with your email to access your Savannah workspace.';
+  const portalMode=new URLSearchParams(window.location.search).get('portal');
+  const staffPortal=['annotator','reviewer','teamlead'].includes(portalMode);
+  $('authIntro').textContent=mode==='login'?'Sign in to open your Savannah workspace.':(staffPortal?'Create your staff account. Savannah administration must activate it before you can access assignments or review work.':'Register with your email to access your Savannah workspace.');
   $('authSubmit').textContent=mode==='login'?'Sign in':'Create account';
   $('authMessage').classList.add('hidden');
 }
 $('loginTab').addEventListener('click',()=>setMode('login'));
 $('signupTab').addEventListener('click',()=>{setMode('signup');$('forgotPasswordLink').classList.add('hidden');});
 $('loginTab').addEventListener('click',()=>{$('forgotPasswordLink').classList.remove('hidden');});
+$('pendingSignOut').addEventListener('click',async()=>{await neon.auth.signOut();currentPortalUser=null;$('pendingSignOut').classList.add('hidden');$('authForm').classList.remove('hidden');$('forgotPasswordLink').classList.remove('hidden');message('authMessage','You have signed out. You can sign in again after the administrator activates your account.','success');});
 $('authForm').addEventListener('submit',async(e)=>{
  e.preventDefault(); $('authSubmit').disabled=true;
  try {
@@ -922,6 +934,39 @@ let adminProjects=[];
 let adminClientProfiles=[];
 let annotatorAccounts=[];
 let teamLeadAccounts=[];
+
+async function loadPendingStaffAccounts(){
+  const root=$('pendingStaffAccounts');root.replaceChildren();
+  const {data,error}=await supabase.functions.invoke('manage-annotators',{body:{action:'list_pending_accounts'}});
+  if(error)throw error;
+  if(!data?.success)throw new Error(data?.error||'Unable to load pending staff accounts.');
+  const pending=data.pending_accounts||[];
+  if(!pending.length){const empty=document.createElement('p');empty.className='hint';empty.textContent='No staff accounts are waiting for activation.';root.append(empty);return;}
+  for(const account of pending){
+    const card=document.createElement('article');card.className='subpanel';
+    const name=document.createElement('strong');name.textContent=account.full_name||'New Savannah user';
+    const email=document.createElement('p');email.className='hint';email.textContent=account.email||'Email unavailable';
+    const status=document.createElement('p');status.className='hint';status.textContent='Requested role: '+(({annotator:'Labeler',reviewer:'QA Reviewer',team_lead:'Team Leader'})[account.requested_role]||'Not specified');
+    const controls=document.createElement('div');controls.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px';
+    const role=document.createElement('select');role.style.cssText='padding:10px;border:1px solid #d7d9d2;border-radius:4px;font:inherit';
+    for(const [value,label] of [['annotator','Labeler'],['reviewer','QA Reviewer'],['team_lead','Team Leader']]){const option=document.createElement('option');option.value=value;option.textContent=label;role.append(option);}
+    if(account.requested_role)role.value=account.requested_role;
+    const activate=document.createElement('button');activate.type='button';activate.className='btn';activate.textContent='Activate account';
+    activate.addEventListener('click',async()=>{
+      activate.disabled=true;
+      try{
+        const result=await supabase.functions.invoke('manage-annotators',{body:{action:'activate_account',user_id:account.id,role:role.value}});
+        if(result.error)throw result.error;
+        if(!result.data?.success)throw new Error(result.data?.error||'Unable to activate account.');
+        message('pendingStaffAccountsMessage',(account.full_name||account.email)+' has been activated as '+role.options[role.selectedIndex].text+'. Ask them to sign out and sign back in.','success');
+        await loadPendingStaffAccounts();await loadAnnotatorAccounts();
+        const leads=await supabase.functions.invoke('manage-annotators',{body:{action:'list_team_leads'}});
+        if(!leads.error){teamLeadAccounts=leads.data.team_leads||[];const select=$('assignmentTeamLead');select.replaceChildren();const none=document.createElement('option');none.value='';none.textContent='Not allocated to a team lead';select.append(none);for(const lead of teamLeadAccounts){const option=document.createElement('option');option.value=lead.id;option.textContent=(lead.full_name?lead.full_name+' · ':'')+lead.email;select.append(option);}}
+      }catch(err){message('pendingStaffAccountsMessage',err.message||'Unable to activate account.','error');activate.disabled=false;}
+    });
+    controls.append(role,activate);card.append(name,email,status,controls);root.append(card);
+  }
+}
 
 async function loadAnnotatorAccounts(){
   const {data,error}=await supabase.functions.invoke('manage-annotators',{body:{action:'list'}});
@@ -1566,6 +1611,7 @@ async function loadAdminPanel(){
  try{await loadAdminClientFiles();}catch(err){message('adminClientFilesMessage','Unable to load client files: '+err.message,'error');}
  try{await loadAdminClientInquiries();}catch(err){message('adminClientInquiriesMessage','Unable to load client enquiries: '+err.message,'error');}
  try{await loadAdminAnnotatorApplications();}catch(err){message('adminAnnotatorApplicationsMessage','Unable to load annotator applications: '+err.message,'error');}
+ try{await loadPendingStaffAccounts();}catch(err){message('pendingStaffAccountsMessage','Unable to load pending staff accounts: '+err.message,'error');}
  populateCvatProjectOptions();
  const annotationProjectSelect=$('annotationReviewProject');
  annotationProjectSelect.replaceChildren();
@@ -1883,6 +1929,18 @@ async function showDashboard(user, forceRefresh=false){
   user = await ensureNeonProfile(user);
   const portalMode=new URLSearchParams(window.location.search).get('portal');
  const userRole=user.app_metadata?.role||'client';
+ if(user.app_metadata?.account_status !== 'active'){
+   currentPortalUser=null;
+   $('dashboard').classList.add('hidden');$('authPanel').classList.remove('hidden');
+   $('authForm').classList.add('hidden');$('verifyEmailForm').classList.add('hidden');$('forgotPasswordLink').classList.add('hidden');
+   $('pendingSignOut').classList.remove('hidden');
+   const requested=user.app_metadata?.requested_role;
+   const roleLabel=({annotator:'Labeler',reviewer:'QA Reviewer',team_lead:'Team Leader'})[requested]||'staff';
+   $('authIntro').textContent='Your account is registered. Workspace access is awaiting Savannah administrator approval.';
+   message('authMessage','Your '+roleLabel+' account is pending activation. You can sign in successfully, but assignments and workspaces will remain unavailable until the administrator activates your account.','success');
+   return;
+ }
+ $('pendingSignOut').classList.add('hidden');
  const expectedRoles={client:['client'],annotator:['annotator'],admin:['admin'],reviewer:['reviewer','admin'],teamlead:['team_lead']};
  if(portalMode && expectedRoles[portalMode] && !expectedRoles[portalMode].includes(userRole)){
    currentPortalUser=null;
@@ -1959,7 +2017,7 @@ async function showDashboard(user, forceRefresh=false){
    if(deliverables?.length){files.replaceChildren();for(const f of deliverables){const row=document.createElement('p');const link=document.createElement('a');link.href='#';link.textContent='↓ '+f.file_name;link.addEventListener('click',async(ev)=>{ev.preventDefault();const {data,error}=await supabase.functions.invoke('byot-submissions',{body:{action:'client_download',storage_path:f.storage_path}});if(error){message('dashboardMessage',error.message,'error');return;}window.open(data.download_url,'_blank','noopener');});row.append(link);if(f.description){const note=document.createElement('small');note.className='hint';note.textContent=' · '+f.description;row.append(note);}files.append(row);}}
  }
 }
-$('signOut').addEventListener('click',async()=>{await supabase.auth.signOut();$('dashboard').classList.add('hidden');$('authPanel').classList.remove('hidden');setMode('login');});
+$('signOut').addEventListener('click',async()=>{await supabase.auth.signOut();currentPortalUser=null;$('dashboard').classList.add('hidden');$('authPanel').classList.remove('hidden');$('authForm').classList.remove('hidden');$('verifyEmailForm').classList.add('hidden');$('pendingSignOut').classList.add('hidden');$('forgotPasswordLink').classList.remove('hidden');setMode('login');});
 supabase.auth.onAuthStateChange((_event,session)=>{if(session?.user && $('dashboard').classList.contains('hidden')) showDashboard(session.user).catch(e=>message('dashboardMessage',e.message,'error'));});
 const {data:{session}}=await supabase.auth.getSession();
 if(session?.user){try{await showDashboard(session.user);}catch(e){message('dashboardMessage',e.message,'error');}}
