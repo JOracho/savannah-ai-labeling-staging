@@ -75,6 +75,24 @@ a{color:inherit}.topbar{background:var(--green);color:#fff;padding:14px 0}.wrap{
     <div id="reviewerQueue" class="project-list"><p class="muted">Loading submitted assignments…</p></div>
   </section>
   <section id="adminPanel" class="panel hidden" style="margin-bottom:22px">
+    <section class="subpanel" style="margin:18px 0">
+      <h3 style="color:var(--green);font: bold 24px Georgia,serif;margin:0 0 6px">Client updates and messages</h3>
+      <p class="muted">Publish a progress update clients can see in their dashboard, or reply to a client question or correction request.</p>
+      <label for="commsProject">Project</label><select id="commsProject" style="width:100%;padding:12px;border:1px solid #d7d9d2;border-radius:4px;font:inherit"></select>
+      <div class="project-grid" style="margin-top:12px">
+        <div><label for="commsStatus">Project stage</label><select id="commsStatus" style="width:100%;padding:12px;border:1px solid #d7d9d2;border-radius:4px;font:inherit">
+          <option value="project_submitted">Project submitted</option><option value="data_received">Data received</option><option value="data_verified">Data verified</option><option value="annotation_in_progress">Annotation in progress</option><option value="quality_assurance">Quality assurance</option><option value="client_review">Client review</option><option value="revision_required">Revision required</option><option value="completed">Completed</option><option value="delivered">Delivered</option><option value="on_hold">On hold</option>
+        </select></div>
+        <div><label for="commsProgress">Progress (%)</label><input id="commsProgress" type="number" min="0" max="100" step="1" value="0"></div>
+      </div>
+      <label for="commsUpdateTitle">Update title</label><input id="commsUpdateTitle" maxlength="140" placeholder="e.g. First annotation batch completed">
+      <label for="commsUpdateBody">Client-facing update</label><textarea id="commsUpdateBody" rows="3" maxlength="3000" placeholder="Explain what has been completed, what happens next, or any action needed from the client."></textarea>
+      <button class="btn" id="publishProjectUpdate" type="button">Publish project update</button>
+      <div id="commsAdminMessage" class="notice hidden" role="status"></div>
+      <h4 style="color:var(--green);margin:22px 0 8px">Project conversation</h4><div id="adminProjectConversation" class="project-list"><p class="muted">Choose a project to view its messages.</p></div>
+      <label for="adminReplyMessage">Reply to client</label><textarea id="adminReplyMessage" rows="3" maxlength="3000" placeholder="Write a response or clarification."></textarea>
+      <button class="btn secondary" id="sendAdminReply" type="button">Send reply</button>
+    </section>
     <div class="eyebrow">Savannah administration</div>
     <section class="subpanel" style="margin:18px 0">
       <h3 style="color:var(--green);font: bold 24px Georgia,serif;margin:0 0 6px">Website client enquiries</h3>
@@ -1577,6 +1595,30 @@ function populateCvatProjectOptions() {
   $('createCvatTaskButton').disabled = false;
 }
 
+async function renderProjectConversation(projectId,container,user,isAdmin=false){
+ const box=document.createElement('section');box.className='subpanel';box.style.marginTop='14px';
+ const heading=document.createElement('h4');heading.textContent='Messages and correction requests';heading.style.color='var(--green)';box.append(heading);
+ const thread=document.createElement('div');thread.className='project-list';
+ const {data:messages,error}=await supabase.from('project_messages').select('id,sender_id,message,created_at').eq('project_id',projectId).order('created_at',{ascending:true}).limit(60);
+ if(error)throw error;
+ if(!messages?.length){const empty=document.createElement('p');empty.className='hint';empty.textContent='No messages yet. Use this space for questions, clarifications or correction requests.';thread.append(empty);}
+ else for(const item of messages){const entry=document.createElement('article');entry.className='subpanel';entry.style.margin='8px 0';const who=document.createElement('strong');who.textContent=item.sender_id===user.id?(isAdmin?'Savannah team (you)':'You'):(isAdmin?'Client':'Savannah team');const body=document.createElement('p');body.style.whiteSpace='pre-wrap';body.textContent=item.message;const time=document.createElement('small');time.className='hint';time.textContent=new Date(item.created_at).toLocaleString();entry.append(who,body,time);thread.append(entry);}
+ box.append(thread);
+ if(!isAdmin){
+  const form=document.createElement('form');form.style.marginTop='12px';const label=document.createElement('label');label.textContent='Send a question or correction request';const input=document.createElement('textarea');input.required=true;input.maxLength=3000;input.rows=3;input.placeholder='Describe the issue, affected item or frame, and the correction you need.';const send=document.createElement('button');send.type='submit';send.className='btn secondary';send.textContent='Send message';form.append(label,input,send);form.addEventListener('submit',async event=>{event.preventDefault();send.disabled=true;try{const {error:insertError}=await supabase.from('project_messages').insert({project_id:projectId,sender_id:user.id,message:input.value.trim()});if(insertError)throw insertError;await renderProjectConversation(projectId,container,user,false); }catch(err){const notice=document.createElement('p');notice.className='notice error';notice.textContent=err.message||'Unable to send message.';form.append(notice);send.disabled=false;}});box.append(form);
+ }
+ container.append(box);
+}
+async function loadAdminProjectConversation(){
+ const projectId=$('commsProject').value,root=$('adminProjectConversation');root.replaceChildren();
+ if(!projectId){const p=document.createElement('p');p.className='muted';p.textContent='Choose a project to view its messages.';root.append(p);return;}
+ const project=adminProjects.find(p=>p.id===projectId);
+ if(!project){root.textContent='Project not found.';return;}
+ const {data:messages,error}=await supabase.from('project_messages').select('id,sender_id,message,created_at').eq('project_id',projectId).order('created_at',{ascending:true}).limit(60);
+ if(error)throw error;
+ if(!messages?.length){const p=document.createElement('p');p.className='muted';p.textContent='No client messages for this project yet.';root.append(p);return;}
+ for(const item of messages){const card=document.createElement('article');card.className='subpanel';card.style.margin='8px 0';const who=document.createElement('strong');who.textContent=item.sender_id===currentPortalUser.id?'Savannah team (you)':'Client';const body=document.createElement('p');body.style.whiteSpace='pre-wrap';body.textContent=item.message;const time=document.createElement('small');time.className='hint';time.textContent=new Date(item.created_at).toLocaleString();card.append(who,body,time);root.append(card);}
+}
 async function loadAdminPanel(){
  $('adminPanel').classList.remove('hidden');
  const select=$('adminProject');select.replaceChildren();
@@ -1657,6 +1699,10 @@ async function loadAdminPanel(){
  $('saveWorkspace').disabled=false;
  for(const p of adminProjects){const opt=document.createElement('option');opt.value=p.id;opt.textContent=(p.project_code?p.project_code+' · ':'')+p.title;select.append(opt);}
  select.value=adminProjects[0].id;fillWorkspaceFields();
+ const commsSelect=$('commsProject');commsSelect.replaceChildren();
+ for(const project of adminProjects){const option=document.createElement('option');option.value=project.id;option.textContent=(project.project_code?project.project_code+' · ':'')+project.title;commsSelect.append(option);}
+ if(adminProjects.length){const current=adminProjects[0];$('commsStatus').value=current.status;$('commsProgress').value=current.progress_percent??0;await loadAdminProjectConversation();}
+ else $('adminProjectConversation').textContent='No projects are available yet.';
  if(superviselyProjects.length){annotationProjectSelect.value=superviselyProjects.find(p=>p.title==='Savannah Integration Test')?.id||superviselyProjects[0].id;try{await loadAnnotationReview();}catch(err){message('annotationImportMessage',err.message||'Unable to load annotation preview.','error');}}
 }
 function fillWorkspaceFields(){
@@ -1669,6 +1715,9 @@ function fillWorkspaceFields(){
  $('adminMessage').classList.add('hidden');
 }
 $('adminTool').addEventListener('change',()=>{$('externalToolNameField').classList.toggle('hidden',$('adminTool').value!=='other');});
+$('commsProject').addEventListener('change',async()=>{const p=adminProjects.find(x=>x.id===$('commsProject').value);if(p){$('commsStatus').value=p.status;$('commsProgress').value=p.progress_percent??0;}try{await loadAdminProjectConversation();}catch(e){message('commsAdminMessage',e.message||'Unable to load project messages.','error');}});
+$('publishProjectUpdate').addEventListener('click',async()=>{const button=$('publishProjectUpdate'),projectId=$('commsProject').value,title=$('commsUpdateTitle').value.trim(),body=$('commsUpdateBody').value.trim(),status=$('commsStatus').value,progress=Number($('commsProgress').value);if(!projectId||!title||!body){message('commsAdminMessage','Choose a project and enter an update title and message.','error');return;}if(!Number.isInteger(progress)||progress<0||progress>100){message('commsAdminMessage','Progress must be a whole number from 0 to 100.','error');return;}button.disabled=true;try{const {error:updateError}=await supabase.from('projects').update({status,progress_percent:progress,updated_at:new Date().toISOString()}).eq('id',projectId);if(updateError)throw updateError;const {error:logError}=await supabase.from('project_updates').insert({project_id:projectId,title,body,status,progress_percent:progress,visible_to_client:true,created_by:currentPortalUser.id});if(logError)throw logError;$('commsUpdateTitle').value='';$('commsUpdateBody').value='';message('commsAdminMessage','Project stage and progress saved. The update is now visible in the client dashboard.','success');await loadAdminPanel();}catch(e){message('commsAdminMessage',e.message||'Unable to publish the update.','error');}finally{button.disabled=false;}});
+$('sendAdminReply').addEventListener('click',async()=>{const button=$('sendAdminReply'),projectId=$('commsProject').value,messageText=$('adminReplyMessage').value.trim();if(!projectId||!messageText){message('commsAdminMessage','Choose a project and enter a reply.','error');return;}button.disabled=true;try{const {error}=await supabase.from('project_messages').insert({project_id:projectId,sender_id:currentPortalUser.id,message:messageText});if(error)throw error;$('adminReplyMessage').value='';await loadAdminProjectConversation();message('commsAdminMessage','Reply sent. It is visible in the client project conversation.','success');}catch(e){message('commsAdminMessage',e.message||'Unable to send the reply.','error');}finally{button.disabled=false;}});
 $('adminProject').addEventListener('change',fillWorkspaceFields);
 $('workspaceForm').addEventListener('submit',async(e)=>{
  e.preventDefault();const id=$('adminProject').value;const mode=$('adminAccessMode').value;const tool=$('adminTool').value;const rawUrl=$('adminWorkspaceUrl').value.trim();const customName=$('externalToolName').value.trim();
@@ -2018,6 +2067,7 @@ async function showDashboard(user, forceRefresh=false){
    if(ue) throw ue;if(de) throw de;
    if(updates?.length){ul.replaceChildren();for(const u of updates){const li=document.createElement('li');const strong=document.createElement('strong');strong.textContent=u.title+' ';const span=document.createElement('span');span.textContent=u.body;const small=document.createElement('div');small.className='hint';small.textContent=new Date(u.created_at).toLocaleString();li.append(strong,span,small);ul.append(li);}}
    if(deliverables?.length){files.replaceChildren();for(const f of deliverables){const row=document.createElement('p');const link=document.createElement('a');link.href='#';link.textContent='↓ '+f.file_name;link.addEventListener('click',async(ev)=>{ev.preventDefault();const {data,error}=await supabase.functions.invoke('byot-submissions',{body:{action:'client_download',storage_path:f.storage_path}});if(error){message('dashboardMessage',error.message,'error');return;}window.open(data.download_url,'_blank','noopener');});row.append(link);if(f.description){const note=document.createElement('small');note.className='hint';note.textContent=' · '+f.description;row.append(note);}files.append(row);}}
+   await renderProjectConversation(p.id,card,user,false);
  }
 }
 $('signOut').addEventListener('click',async()=>{await supabase.auth.signOut();currentPortalUser=null;$('dashboard').classList.add('hidden');$('authPanel').classList.remove('hidden');$('authForm').classList.remove('hidden');$('verifyEmailForm').classList.add('hidden');$('pendingSignOut').classList.add('hidden');$('forgotPasswordLink').classList.remove('hidden');setMode('login');});
