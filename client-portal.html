@@ -1197,6 +1197,13 @@ async function loadWorkerPaymentPanel(user, assignments){
     .select('id,worker_batch_id,assigned_units,accepted_units,rejected_units,rework_units,rate_per_unit,gross_amount,allowances,deductions,net_amount,currency,payment_status,expected_payment_date,paid_at,payment_reference,worker_note,created_at')
     .eq('annotator_user_id',user.id).order('created_at',{ascending:false});
   if(paymentError)throw paymentError;payments=paymentRows||[];
+  let paymentEvents=[];
+  if(payments.length){
+    const {data:events,error:eventError}=await supabase.from('worker_payment_events')
+      .select('id,payment_id,event_type,previous_status,new_status,event_note,created_at')
+      .in('payment_id',payments.map(p=>p.id)).order('created_at',{ascending:false});
+    if(eventError)throw eventError;paymentEvents=events||[];
+  }
   let acceptanceRows=[];
   if(batches.length){
     const {data:accepted,error:acceptanceError}=await supabase.from('worker_batch_acceptances')
@@ -1222,10 +1229,11 @@ async function loadWorkerPaymentPanel(user, assignments){
       const scope=document.createElement('p');scope.className='muted';scope.textContent=b.description||'Project batch';
       const rate=document.createElement('p');rate.textContent='Assigned: '+b.assigned_units+' '+b.unit_label+' · Rate: '+b.currency+' '+Number(b.rate_per_unit).toLocaleString('en-KE')+' per '+b.unit_label;
       const extras=document.createElement('p');extras.className='hint';extras.textContent='Transport allowance: '+b.currency+' '+Number(b.transport_allowance||0).toLocaleString('en-KE')+' · Data allowance: '+b.currency+' '+Number(b.data_allowance||0).toLocaleString('en-KE');
+      const estimate=document.createElement('p');estimate.style.fontWeight='700';estimate.style.color='var(--green)';estimate.textContent='Estimated batch value if all units are accepted: '+b.currency+' '+(Number(b.assigned_units)*Number(b.rate_per_unit)+Number(b.transport_allowance||0)+Number(b.data_allowance||0)).toLocaleString('en-KE',{minimumFractionDigits:2,maximumFractionDigits:2});
       const due=document.createElement('p');due.className='hint';due.textContent='Payment due: '+(b.worker_due_at?new Date(b.worker_due_at+'T00:00:00').toLocaleDateString():'Not set')+(b.review_due_at?' · Target review: '+new Date(b.review_due_at+'T00:00:00').toLocaleDateString():'');
       const accepted=acceptanceByBatch.get(b.id);
       const terms=document.createElement('p');terms.className='hint';terms.textContent=accepted?'Batch terms accepted on '+new Date(accepted.accepted_at).toLocaleString()+' · '+accepted.terms_version:'Batch terms not yet accepted. Review and accept them in the assignment card before starting work.';
-      card.append(title,status,scope,rate,extras,due,terms);batchRoot.append(card);
+      card.append(title,status,scope,rate,extras,estimate,due,terms);batchRoot.append(card);
     }
   }
   if(!payments.length){
@@ -1244,6 +1252,14 @@ async function loadWorkerPaymentPanel(user, assignments){
       card.append(title,status,units,amounts,net,due);
       if(p.payment_status==='paid'&&p.payment_reference){const ref=document.createElement('p');ref.className='hint';ref.textContent='Transaction reference: '+p.payment_reference;card.append(ref);}
       if(p.worker_note){const note=document.createElement('p');note.className='muted';note.textContent='Note from Savannah: '+p.worker_note;card.append(note);}
+      const history=paymentEvents.filter(e=>e.payment_id===p.id);
+      if(history.length){
+        const details=document.createElement('details');details.style.margin='10px 0';
+        const summary=document.createElement('summary');summary.textContent='Payment status history';summary.style.cursor='pointer';summary.style.color='var(--green)';details.append(summary);
+        const list=document.createElement('ul');list.className='hint';list.style.paddingLeft='20px';
+        for(const event of history){const item=document.createElement('li');const transition=event.previous_status&&event.new_status?' · '+event.previous_status.replaceAll('_',' ')+' → '+event.new_status.replaceAll('_',' '):'';item.textContent=new Date(event.created_at).toLocaleString()+' · '+event.event_type.replaceAll('_',' ')+transition;list.append(item);}
+        details.append(list);card.append(details);
+      }
       const form=document.createElement('form');form.style.marginTop='12px';
       const label=document.createElement('label');label.textContent='Raise a question or dispute about this payment';
       const input=document.createElement('textarea');input.rows=2;input.maxLength=2000;input.required=true;input.placeholder='Explain the amount, accepted units or payment issue.';
