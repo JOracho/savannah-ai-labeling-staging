@@ -246,7 +246,7 @@ textarea{display:block;width:100%;min-height:130px;padding:13px;border:1px solid
       <div id="assignmentMessage" class="notice hidden" role="status"></div>
       <section class="subpanel" style="margin-top:16px">
         <h4>Track individual workspace invitations</h4>
-        <p class="hint">Savannah accounts are separate from CVAT, Supervisely or client-owned platform accounts. Invite each annotator using their own external account, then update the access status here. Never share passwords.</p>
+        <p class="hint">Savannah accounts are separate from CVAT, Supervisely or client-owned platform accounts. First create a funded batch and have the worker accept its written terms. Only then send an individual external platform invitation and record it here. Never share passwords.</p>
         <form id="workspaceAccessForm">
           <label for="workspaceAccessProject">Client project</label>
           <select id="workspaceAccessProject" required style="width:100%;padding:12px;border:1px solid #d7d9d2;border-radius:4px;font:inherit"></select>
@@ -1161,6 +1161,14 @@ $('workspaceAccessForm').addEventListener('submit',async(e)=>{
   if(assignmentError)throw assignmentError;
   if(!assignment)throw new Error('Assign this annotator to the project first.');
   const status=$('workspaceAccessStatus').value,now=new Date().toISOString();
+  if(['invited','confirmed'].includes(status)){
+    const {data:batches,error:batchError}=await supabase.from('worker_batches').select('id').eq('assignment_id',assignment.id).eq('funding_status','secured').in('batch_status',['open','in_progress']).order('created_at',{ascending:false}).limit(1);
+    if(batchError)throw batchError;
+    if(!batches?.length)throw new Error('Create and fund the worker batch before sending an external workspace invitation.');
+    const {data:acceptance,error:acceptanceError}=await supabase.from('worker_batch_acceptances').select('id').eq('worker_batch_id',batches[0].id).eq('worker_user_id',annotatorId).maybeSingle();
+    if(acceptanceError)throw acceptanceError;
+    if(!acceptance)throw new Error('The annotator must accept the funded batch terms before you mark an external invitation as sent.');
+  }
   const payload={assignment_id:assignment.id,project_id:projectId,annotator_user_id:annotatorId,access_status:status,
    invitation_email:$('workspaceAccessEmail').value.trim()||null,
    access_instructions:$('workspaceAccessInstructions').value.trim()||null,
@@ -1310,7 +1318,7 @@ async function loadAnnotatorDashboard(user){
     const info=document.createElement('p');info.className='muted';
     info.textContent='Tool: '+(assignment.platform==='other'?'Client-provided tool':assignment.platform.toUpperCase())+
       (project.due_date?' · Due: '+new Date(project.due_date+'T00:00:00').toLocaleDateString():'')+
-      (assignment.external_task_reference?' · Task: '+assignment.external_task_reference:'');
+      (canStartFundedWork&&assignment.external_task_reference?' · Task: '+assignment.external_task_reference:'');
     card.append(info);
     if(hasFundedBatch) await renderQaIssues({id:assignment.id,projectId:project.id,annotatorId:user.id},card,'annotator',user,()=>loadAnnotatorDashboard(user));
     else {const hold=document.createElement('p');hold.className='notice';hold.textContent='Work is on hold until Savannah opens a funded batch and confirms your rate, scope and payment due date. Do not begin annotation or mandatory project training yet.';card.append(hold);}
@@ -1339,7 +1347,9 @@ async function loadAnnotatorDashboard(user){
         }
       }catch(_){}
     }else{
-      const note=document.createElement('p');note.className='hint';note.textContent='Workspace access is being configured. Contact your project manager.';card.append(note);
+      const note=document.createElement('p');note.className='hint';
+      note.textContent=workerBatch&&hasFundedBatch&&!hasAcceptedTerms?'Accept the funded batch terms above to unlock your annotation workspace.':workerBatch&&['submitted','under_review','approved'].includes(workerBatch.batch_status)?'Workspace access is paused while this batch is awaiting review or has been approved. Check your payment statement for the latest status.':'Workspace access is being configured. Contact your project manager.';
+      card.append(note);
     }
     const accessRow=Array.isArray(assignment.assignment_workspace_access)?assignment.assignment_workspace_access[0]:assignment.assignment_workspace_access;
     if(accessRow){
