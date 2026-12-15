@@ -1188,6 +1188,14 @@ async function loadWorkerPaymentPanel(user, assignments){
     .select('id,worker_batch_id,assigned_units,accepted_units,rejected_units,rework_units,rate_per_unit,gross_amount,allowances,deductions,net_amount,currency,payment_status,expected_payment_date,paid_at,payment_reference,worker_note,created_at')
     .eq('annotator_user_id',user.id).order('created_at',{ascending:false});
   if(paymentError)throw paymentError;payments=paymentRows||[];
+  let acceptanceRows=[];
+  if(batches.length){
+    const {data:accepted,error:acceptanceError}=await supabase.from('worker_batch_acceptances')
+      .select('worker_batch_id,accepted_at,terms_version').in('worker_batch_id',batches.map(b=>b.id));
+    if(acceptanceError)throw acceptanceError;acceptanceRows=accepted||[];
+  }
+  const acceptedBatchIds=new Set(acceptanceRows.map(a=>a.worker_batch_id));
+  const acceptanceByBatch=new Map(acceptanceRows.map(a=>[a.worker_batch_id,a]));
   const {data:disputeRows,error:disputeError}=await supabase.from('worker_payment_disputes')
     .select('id,payment_id,issue,dispute_status,resolution,created_at,updated_at')
     .eq('worker_user_id',user.id).order('created_at',{ascending:false});
@@ -1206,7 +1214,9 @@ async function loadWorkerPaymentPanel(user, assignments){
       const rate=document.createElement('p');rate.textContent='Assigned: '+b.assigned_units+' '+b.unit_label+' · Rate: '+b.currency+' '+Number(b.rate_per_unit).toLocaleString('en-KE')+' per '+b.unit_label;
       const extras=document.createElement('p');extras.className='hint';extras.textContent='Transport allowance: '+b.currency+' '+Number(b.transport_allowance||0).toLocaleString('en-KE')+' · Data allowance: '+b.currency+' '+Number(b.data_allowance||0).toLocaleString('en-KE');
       const due=document.createElement('p');due.className='hint';due.textContent='Payment due: '+(b.worker_due_at?new Date(b.worker_due_at+'T00:00:00').toLocaleDateString():'Not set')+(b.review_due_at?' · Target review: '+new Date(b.review_due_at+'T00:00:00').toLocaleDateString():'');
-      card.append(title,status,scope,rate,extras,due);batchRoot.append(card);
+      const accepted=acceptanceByBatch.get(b.id);
+      const terms=document.createElement('p');terms.className='hint';terms.textContent=accepted?'Batch terms accepted on '+new Date(accepted.accepted_at).toLocaleString()+' · '+accepted.terms_version:'Batch terms not yet accepted. Review and accept them in the assignment card before starting work.';
+      card.append(title,status,scope,rate,extras,due,terms);batchRoot.append(card);
     }
   }
   if(!payments.length){
@@ -1252,7 +1262,7 @@ async function loadWorkerPaymentPanel(user, assignments){
       disputeRoot.append(card);
     }
   }
-  return batchByAssignment;
+  return {batchByAssignment,acceptedBatchIds};
 }
 
 async function loadAnnotatorDashboard(user){
@@ -1267,7 +1277,9 @@ async function loadAnnotatorDashboard(user){
     .eq('annotator_user_id',user.id).order('assigned_at',{ascending:false});
   if(error)throw error;
   const assignments=data||[];
-  const batchByAssignment=await loadWorkerPaymentPanel(user,assignments);
+  const workerPaymentData=await loadWorkerPaymentPanel(user,assignments);
+  const batchByAssignment=workerPaymentData.batchByAssignment;
+  const acceptedBatchIds=workerPaymentData.acceptedBatchIds;
   $('annotatorAssignedCount').textContent=assignments.length;
   $('annotatorActiveCount').textContent=assignments.filter(a=>['accepted','in_progress','rework'].includes(a.assignment_status)).length;
   $('annotatorSubmittedCount').textContent=assignments.filter(a=>['submitted','review'].includes(a.assignment_status)).length;
@@ -1283,7 +1295,9 @@ async function loadAnnotatorDashboard(user){
     if(!project)continue;
     const workerBatch=batchByAssignment.get(assignment.id)||null;
     const hasFundedBatch=Boolean(workerBatch&&workerBatch.funding_status==='secured'&&workerBatch.batch_status!=='cancelled');
-    const canStartFundedWork=Boolean(workerBatch&&workerBatch.funding_status==='secured'&&['open','in_progress'].includes(workerBatch.batch_status));
+    const hasAcceptedTerms=Boolean(workerBatch&&acceptedBatchIds.has(workerBatch.id));
+    const canAcceptFundedTerms=Boolean(workerBatch&&workerBatch.funding_status==='secured'&&['open','in_progress'].includes(workerBatch.batch_status)&&!hasAcceptedTerms);
+    const canStartFundedWork=Boolean(workerBatch&&workerBatch.funding_status==='secured'&&['open','in_progress'].includes(workerBatch.batch_status)&&hasAcceptedTerms);
     const card=document.createElement('article');card.className='panel project';
     const top=document.createElement('div');top.className='project-top';
     const details=document.createElement('div');
@@ -1300,6 +1314,7 @@ async function loadAnnotatorDashboard(user){
     card.append(info);
     if(hasFundedBatch) await renderQaIssues({id:assignment.id,projectId:project.id,annotatorId:user.id},card,'annotator',user,()=>loadAnnotatorDashboard(user));
     else {const hold=document.createElement('p');hold.className='notice';hold.textContent='Work is on hold until Savannah opens a funded batch and confirms your rate, scope and payment due date. Do not begin annotation or mandatory project training yet.';card.append(hold);}
+    if(hasFundedBatch&&!hasAcceptedTerms){const termsNotice=document.createElement('p');termsNotice.className='notice';termsNotice.textContent='Please review the batch rate, scope, allowances and payment due date above. You must accept these written terms before accessing the annotation workspace or starting work.';card.append(termsNotice);}
     const taskReference=(assignment.external_task_reference||'').trim();
     if(taskReference&&canStartFundedWork){
       try{
@@ -1344,24 +1359,43 @@ async function loadAnnotatorDashboard(user){
       card.append(accessBox);
     }
     let nextStatus=null, actionLabel='';
-    if(assignment.assignment_status==='assigned'){nextStatus='accepted';actionLabel='Accept assignment';}
-    else if(assignment.assignment_status==='accepted'){nextStatus='in_progress';actionLabel='Start work';}
-    // Submission is handled by the verified annotation-import workflow, never by a status-only button.
-    if(nextStatus&&canStartFundedWork){
+    if(assignment.assignment_status==='assigned'&&canAcceptFundedTerms){nextStatus='accepted';actionLabel='Accept assignment & batch terms';}
+    else if(assignment.assignment_status==='accepted'&&canAcceptFundedTerms){nextStatus='in_progress';actionLabel='Accept terms & start work';}
+    else if(assignment.assignment_status==='assigned'&&canStartFundedWork){nextStatus='accepted';actionLabel='Accept assignment';}
+    else if(assignment.assignment_status==='accepted'&&canStartFundedWork){nextStatus='in_progress';actionLabel='Start work';}
+    else if(canAcceptFundedTerms&&['in_progress','rework'].includes(assignment.assignment_status)){nextStatus=null;actionLabel='Accept batch terms to resume';}
+    // Explicitly record the worker's acceptance and a snapshot of the terms before allowing work.
+    if(actionLabel){
       const actionButton=document.createElement('button');
       actionButton.type='button';actionButton.className='btn secondary';actionButton.style.marginTop='14px';
       actionButton.textContent=actionLabel;
       actionButton.addEventListener('click',async()=>{
         actionButton.disabled=true;
         try{
-          const {data,error}=await supabase.functions.invoke('manage-annotators',{body:{
-            action:'update_status',assignment_id:assignment.id,assignment_status:nextStatus
-          }});
-          if(error)throw error;
-          if(!data?.success)throw new Error(data?.error||'Unable to update assignment status.');
-          message('annotatorMessage','Assignment updated: '+nextStatus.replaceAll('_',' ')+'.','success');
+          if(workerBatch&&!acceptedBatchIds.has(workerBatch.id)){
+            const {error:acceptError}=await supabase.from('worker_batch_acceptances').insert({
+              worker_batch_id:workerBatch.id,worker_user_id:user.id,accepted_by:user.id,
+              terms_version:'2026-12-15-v1',
+              terms_snapshot:{
+                batch_code:workerBatch.batch_code,work_type:workerBatch.work_type,description:workerBatch.description,
+                assigned_units:workerBatch.assigned_units,unit_label:workerBatch.unit_label,
+                rate_per_unit:workerBatch.rate_per_unit,currency:workerBatch.currency,
+                transport_allowance:workerBatch.transport_allowance,data_allowance:workerBatch.data_allowance,
+                review_due_at:workerBatch.review_due_at,worker_due_at:workerBatch.worker_due_at
+              }
+            });
+            if(acceptError&&!String(acceptError.message||'').toLowerCase().includes('duplicate key'))throw acceptError;
+          }
+          if(nextStatus){
+            const {data,error}=await supabase.functions.invoke('manage-annotators',{body:{
+              action:'update_status',assignment_id:assignment.id,assignment_status:nextStatus
+            }});
+            if(error)throw error;
+            if(!data?.success)throw new Error(data?.error||'Unable to update assignment status.');
+          }
+          message('annotatorMessage',nextStatus?'Assignment updated: '+nextStatus.replaceAll('_',' ')+'. Batch terms acceptance recorded.':'Batch terms acceptance recorded. You can now resume the funded assignment.','success');
           await loadAnnotatorDashboard(user);
-        }catch(err){message('annotatorMessage',err.message||'Unable to update assignment status.','error');actionButton.disabled=false;}
+        }catch(err){message('annotatorMessage',err.message||'Unable to accept batch terms.','error');actionButton.disabled=false;}
       });
       card.append(actionButton);
     }
