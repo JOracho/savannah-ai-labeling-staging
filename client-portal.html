@@ -1173,6 +1173,88 @@ $('workspaceAccessForm').addEventListener('submit',async(e)=>{
  finally{button.disabled=false;}
 });
 
+async function loadWorkerPaymentPanel(user, assignments){
+  const ids=(assignments||[]).map(a=>a.id);
+  const batchRoot=$('workerBatchCards'),paymentRoot=$('workerPaymentStatements'),disputeRoot=$('workerPaymentDisputes');
+  batchRoot.replaceChildren();paymentRoot.replaceChildren();disputeRoot.replaceChildren();
+  let batches=[],payments=[],disputes=[];
+  if(ids.length){
+    const {data,error}=await supabase.from('worker_batches')
+      .select('id,assignment_id,batch_code,work_type,description,assigned_units,unit_label,rate_per_unit,currency,transport_allowance,data_allowance,funding_status,batch_status,review_due_at,worker_due_at,created_at')
+      .in('assignment_id',ids).eq('funding_status','secured').order('created_at',{ascending:false});
+    if(error)throw error;batches=data||[];
+  }
+  const {data:paymentRows,error:paymentError}=await supabase.from('worker_payments')
+    .select('id,worker_batch_id,assigned_units,accepted_units,rejected_units,rework_units,rate_per_unit,gross_amount,allowances,deductions,net_amount,currency,payment_status,expected_payment_date,paid_at,payment_reference,worker_note,created_at')
+    .eq('annotator_user_id',user.id).order('created_at',{ascending:false});
+  if(paymentError)throw paymentError;payments=paymentRows||[];
+  const {data:disputeRows,error:disputeError}=await supabase.from('worker_payment_disputes')
+    .select('id,payment_id,issue,dispute_status,resolution,created_at,updated_at')
+    .eq('worker_user_id',user.id).order('created_at',{ascending:false});
+  if(disputeError)throw disputeError;disputes=disputeRows||[];
+  const batchByAssignment=new Map();
+  for(const b of batches){if(!batchByAssignment.has(b.assignment_id))batchByAssignment.set(b.assignment_id,b);}
+  const batchById=new Map(batches.map(b=>[b.id,b]));
+  if(!batches.length){
+    const empty=document.createElement('p');empty.className='notice';empty.textContent='No funded batch is currently open for your assignments. Please do not start project work or attend mandatory project training until Savannah confirms the batch terms and payment date in this portal.';batchRoot.append(empty);
+  }else{
+    for(const b of batches){
+      const card=document.createElement('article');card.className='subpanel';
+      const title=document.createElement('strong');title.textContent=b.batch_code+' · '+String(b.work_type||'work').replaceAll('_',' ');
+      const status=document.createElement('span');status.className='pill';status.style.marginLeft='8px';status.textContent=String(b.batch_status||'').replaceAll('_',' ');
+      const scope=document.createElement('p');scope.className='muted';scope.textContent=b.description||'Project batch';
+      const rate=document.createElement('p');rate.textContent='Assigned: '+b.assigned_units+' '+b.unit_label+' · Rate: '+b.currency+' '+Number(b.rate_per_unit).toLocaleString('en-KE')+' per '+b.unit_label;
+      const extras=document.createElement('p');extras.className='hint';extras.textContent='Transport allowance: '+b.currency+' '+Number(b.transport_allowance||0).toLocaleString('en-KE')+' · Data allowance: '+b.currency+' '+Number(b.data_allowance||0).toLocaleString('en-KE');
+      const due=document.createElement('p');due.className='hint';due.textContent='Payment due: '+(b.worker_due_at?new Date(b.worker_due_at+'T00:00:00').toLocaleDateString():'Not set')+(b.review_due_at?' · Target review: '+new Date(b.review_due_at+'T00:00:00').toLocaleDateString():'');
+      card.append(title,status,scope,rate,extras,due);batchRoot.append(card);
+    }
+  }
+  if(!payments.length){
+    const empty=document.createElement('p');empty.className='muted';empty.textContent='No payment statements have been issued yet. Once your work is reviewed and approved, your statement will appear here.';paymentRoot.append(empty);
+  }else{
+    for(const p of payments){
+      const b=batchById.get(p.worker_batch_id);
+      const card=document.createElement('article');card.className='subpanel';
+      const title=document.createElement('strong');title.textContent=(b?.batch_code||'Worker batch')+' · Payment statement';
+      const status=document.createElement('span');status.className='pill';status.style.marginLeft='8px';status.textContent=String(p.payment_status||'').replaceAll('_',' ');
+      const money=(value)=>p.currency+' '+Number(value||0).toLocaleString('en-KE',{minimumFractionDigits:2,maximumFractionDigits:2});
+      const units=document.createElement('p');units.textContent='Accepted: '+p.accepted_units+' · Rejected: '+p.rejected_units+' · Rework: '+p.rework_units+' · Rate: '+money(p.rate_per_unit)+' per unit';
+      const amounts=document.createElement('p');amounts.textContent='Gross: '+money(p.gross_amount)+' · Allowances: '+money(p.allowances)+' · Deductions: '+money(p.deductions);
+      const net=document.createElement('p');net.style.fontWeight='700';net.style.color='var(--green)';net.textContent='Net payment: '+money(p.net_amount);
+      const due=document.createElement('p');due.className='hint';due.textContent='Expected payment: '+(p.expected_payment_date?new Date(p.expected_payment_date+'T00:00:00').toLocaleDateString():'Not scheduled')+(p.paid_at?' · Paid: '+new Date(p.paid_at).toLocaleDateString():'');
+      card.append(title,status,units,amounts,net,due);
+      if(p.payment_status==='paid'&&p.payment_reference){const ref=document.createElement('p');ref.className='hint';ref.textContent='Transaction reference: '+p.payment_reference;card.append(ref);}
+      if(p.worker_note){const note=document.createElement('p');note.className='muted';note.textContent='Note from Savannah: '+p.worker_note;card.append(note);}
+      const form=document.createElement('form');form.style.marginTop='12px';
+      const label=document.createElement('label');label.textContent='Raise a question or dispute about this payment';
+      const input=document.createElement('textarea');input.rows=2;input.maxLength=2000;input.required=true;input.placeholder='Explain the amount, accepted units or payment issue.';
+      const button=document.createElement('button');button.type='submit';button.className='btn secondary';button.textContent='Submit payment query';
+      form.append(label,input,button);
+      form.addEventListener('submit',async ev=>{ev.preventDefault();button.disabled=true;try{
+        const {error}=await supabase.from('worker_payment_disputes').insert({payment_id:p.id,worker_user_id:user.id,issue:input.value.trim(),dispute_status:'open'});
+        if(error)throw error;
+        message('annotatorMessage','Your payment query has been recorded. Savannah will acknowledge it within two business days.','success');
+        await loadWorkerPaymentPanel(user,assignments);
+      }catch(err){message('annotatorMessage',err.message||'Unable to submit your payment query.','error');button.disabled=false;}});
+      card.append(form);paymentRoot.append(card);
+    }
+  }
+  if(!disputes.length){
+    const empty=document.createElement('p');empty.className='muted';empty.textContent='You have no open or previous payment queries.';disputeRoot.append(empty);
+  }else{
+    for(const d of disputes){
+      const card=document.createElement('article');card.className='subpanel';
+      const status=document.createElement('span');status.className='pill';status.textContent=String(d.dispute_status||'').replaceAll('_',' ');
+      const issue=document.createElement('p');issue.textContent=d.issue;
+      const date=document.createElement('p');date.className='hint';date.textContent='Submitted: '+new Date(d.created_at).toLocaleString();
+      card.append(status,issue,date);
+      if(d.resolution){const resolution=document.createElement('p');resolution.className='muted';resolution.textContent='Savannah response: '+d.resolution;card.append(resolution);}
+      disputeRoot.append(card);
+    }
+  }
+  return batchByAssignment;
+}
+
 async function loadAnnotatorDashboard(user){
   $('dashboardEyebrow').textContent='Annotator workspace';
   $('welcomeTitle').textContent='My assignments';
@@ -1185,6 +1267,7 @@ async function loadAnnotatorDashboard(user){
     .eq('annotator_user_id',user.id).order('assigned_at',{ascending:false});
   if(error)throw error;
   const assignments=data||[];
+  const batchByAssignment=await loadWorkerPaymentPanel(user,assignments);
   $('annotatorAssignedCount').textContent=assignments.length;
   $('annotatorActiveCount').textContent=assignments.filter(a=>['accepted','in_progress','rework'].includes(a.assignment_status)).length;
   $('annotatorSubmittedCount').textContent=assignments.filter(a=>['submitted','review'].includes(a.assignment_status)).length;
@@ -1198,6 +1281,9 @@ async function loadAnnotatorDashboard(user){
   for(const assignment of assignments){
     const project=Array.isArray(assignment.projects)?assignment.projects[0]:assignment.projects;
     if(!project)continue;
+    const workerBatch=batchByAssignment.get(assignment.id)||null;
+    const hasFundedBatch=Boolean(workerBatch&&workerBatch.funding_status==='secured'&&workerBatch.batch_status!=='cancelled');
+    const canStartFundedWork=Boolean(workerBatch&&workerBatch.funding_status==='secured'&&['open','in_progress'].includes(workerBatch.batch_status));
     const card=document.createElement('article');card.className='panel project';
     const top=document.createElement('div');top.className='project-top';
     const details=document.createElement('div');
@@ -1212,9 +1298,10 @@ async function loadAnnotatorDashboard(user){
       (project.due_date?' · Due: '+new Date(project.due_date+'T00:00:00').toLocaleDateString():'')+
       (assignment.external_task_reference?' · Task: '+assignment.external_task_reference:'');
     card.append(info);
-    await renderQaIssues({id:assignment.id,projectId:project.id,annotatorId:user.id},card,'annotator',user,()=>loadAnnotatorDashboard(user));
+    if(hasFundedBatch) await renderQaIssues({id:assignment.id,projectId:project.id,annotatorId:user.id},card,'annotator',user,()=>loadAnnotatorDashboard(user));
+    else {const hold=document.createElement('p');hold.className='notice';hold.textContent='Work is on hold until Savannah opens a funded batch and confirms your rate, scope and payment due date. Do not begin annotation or mandatory project training yet.';card.append(hold);}
     const taskReference=(assignment.external_task_reference||'').trim();
-    if(taskReference){
+    if(taskReference&&hasFundedBatch){
       try{
         const taskUrl=new URL(taskReference);
         if(taskUrl.protocol==='https:'){
@@ -1229,7 +1316,7 @@ async function loadAnnotatorDashboard(user){
       }
     }
     const workspace=project.annotation_workspace_url;
-    if(workspace){
+    if(workspace&&hasFundedBatch){
       try{
         const parsed=new URL(workspace);
         if(parsed.protocol==='https:'){
@@ -1260,7 +1347,7 @@ async function loadAnnotatorDashboard(user){
     if(assignment.assignment_status==='assigned'){nextStatus='accepted';actionLabel='Accept assignment';}
     else if(assignment.assignment_status==='accepted'){nextStatus='in_progress';actionLabel='Start work';}
     // Submission is handled by the verified annotation-import workflow, never by a status-only button.
-    if(nextStatus){
+    if(nextStatus&&canStartFundedWork){
       const actionButton=document.createElement('button');
       actionButton.type='button';actionButton.className='btn secondary';actionButton.style.marginTop='14px';
       actionButton.textContent=actionLabel;
@@ -1278,7 +1365,7 @@ async function loadAnnotatorDashboard(user){
       });
       card.append(actionButton);
     }
-if(['in_progress','rework'].includes(assignment.assignment_status) && project.tool_access_mode==='byot'){
+if(canStartFundedWork&&['in_progress','rework'].includes(assignment.assignment_status) && project.tool_access_mode==='byot'){
       const submitBox=document.createElement('div');submitBox.className='subpanel';submitBox.style.marginTop='14px';
       const title=document.createElement('h4');title.textContent='Submit completed work';title.style.color='var(--green)';submitBox.append(title);
       const help=document.createElement('p');help.className='hint';help.textContent='Upload your completed annotation export or agreed deliverable. Accepted formats: PDF, ZIP, TAR, TGZ, GZ, CSV and JSON. Files remain private until a Savannah reviewer approves them.';submitBox.append(help);
@@ -1685,6 +1772,131 @@ async function loadAdminProjectConversation(){
  if(!messages?.length){const p=document.createElement('p');p.className='muted';p.textContent='No client messages for this project yet.';root.append(p);return;}
  for(const item of messages){const card=document.createElement('article');card.className='subpanel';card.style.margin='8px 0';const who=document.createElement('strong');who.textContent=item.sender_id===currentPortalUser.id?'Savannah team (you)':'Client';const body=document.createElement('p');body.style.whiteSpace='pre-wrap';body.textContent=item.message;const time=document.createElement('small');time.className='hint';time.textContent=new Date(item.created_at).toLocaleString();card.append(who,body,time);root.append(card);}
 }
+let workerAdminBatches=[];
+let workerAdminAssignments=[];
+
+async function loadWorkerPaymentAdmin(){
+  const [assignmentResult,batchResult,paymentResult,disputeResult]=await Promise.all([
+    supabase.from('project_assignments').select('id,project_id,annotator_user_id,assignment_status,assigned_at,projects(title,project_code)').order('assigned_at',{ascending:false}),
+    supabase.from('worker_batches').select('id,assignment_id,project_id,batch_code,work_type,assigned_units,unit_label,rate_per_unit,currency,transport_allowance,data_allowance,batch_status,funding_status,worker_due_at').order('created_at',{ascending:false}),
+    supabase.from('worker_payments').select('id,worker_batch_id,annotator_user_id,net_amount,currency,payment_status,expected_payment_date,paid_at,payment_reference,created_at').order('created_at',{ascending:false}),
+    supabase.from('worker_payment_disputes').select('id,payment_id,worker_user_id,issue,dispute_status,resolution,created_at').order('created_at',{ascending:false})
+  ]);
+  for(const result of [assignmentResult,batchResult,paymentResult,disputeResult])if(result.error)throw result.error;
+  workerAdminAssignments=assignmentResult.data||[];
+  workerAdminBatches=batchResult.data||[];
+  const assignmentsById=new Map(workerAdminAssignments.map(a=>[a.id,a]));
+  const peopleById=new Map((annotatorAccounts||[]).map(a=>[a.id,a]));
+  const batchSelect=$('workerBatchAssignment');batchSelect.replaceChildren();
+  for(const a of workerAdminAssignments){
+    const project=Array.isArray(a.projects)?a.projects[0]:a.projects;
+    const person=peopleById.get(a.annotator_user_id);
+    const option=document.createElement('option');option.value=a.id;
+    option.textContent=(person?.full_name||person?.email||'Annotator')+' · '+(project?.title||'Project')+' · '+String(a.assignment_status||'').replaceAll('_',' ');
+    batchSelect.append(option);
+  }
+  if(!workerAdminAssignments.length){const o=document.createElement('option');o.value='';o.textContent='No assignments available';batchSelect.append(o);}
+  const paymentBatchSelect=$('workerPaymentBatchSelect');paymentBatchSelect.replaceChildren();
+  const approvedBatches=workerAdminBatches.filter(b=>b.funding_status==='secured'&&b.batch_status==='approved'&&assignmentsById.get(b.assignment_id)?.assignment_status==='approved');
+  for(const b of approvedBatches){const a=assignmentsById.get(b.assignment_id),person=peopleById.get(a?.annotator_user_id),project=Array.isArray(a?.projects)?a.projects[0]:a?.projects;const o=document.createElement('option');o.value=b.id;o.textContent=b.batch_code+' · '+(person?.full_name||person?.email||'Worker')+' · '+(project?.title||'Project');paymentBatchSelect.append(o);}
+  if(!approvedBatches.length){const o=document.createElement('option');o.value='';o.textContent='No QA-approved funded batches yet';paymentBatchSelect.append(o);}
+  paymentBatchSelect.disabled=!approvedBatches.length;
+  $('createWorkerPaymentButton').disabled=!approvedBatches.length;
+  const paidSelect=$('workerMarkPaidSelect');paidSelect.replaceChildren();
+  const payments=paymentResult.data||[];
+  const unpaid=payments.filter(p=>['approved','processing'].includes(p.payment_status));
+  for(const p of unpaid){const b=workerAdminBatches.find(x=>x.id===p.worker_batch_id),a=assignmentsById.get(b?.assignment_id),person=peopleById.get(p.annotator_user_id);const o=document.createElement('option');o.value=p.id;o.textContent=(person?.full_name||person?.email||'Worker')+' · '+(b?.batch_code||'Batch')+' · '+p.currency+' '+Number(p.net_amount).toFixed(2);paidSelect.append(o);}
+  if(!unpaid.length){const o=document.createElement('option');o.value='';o.textContent='No approved payments awaiting transfer';paidSelect.append(o);}
+  $('workerMarkPaidButton').disabled=!unpaid.length;
+  const batchRoot=$('workerDisputesAdminList');batchRoot.replaceChildren();
+  const disputes=disputeResult.data||[];
+  if(!disputes.length){const p=document.createElement('p');p.className='muted';p.textContent='No worker payment queries have been submitted.';batchRoot.append(p);}
+  for(const d of disputes){
+    const payment=payments.find(p=>p.id===d.payment_id),person=peopleById.get(d.worker_user_id);
+    const card=document.createElement('article');card.className='subpanel';
+    const who=document.createElement('strong');who.textContent=(person?.full_name||person?.email||'Worker')+' · '+(payment?.currency||'KES')+' '+Number(payment?.net_amount||0).toFixed(2);
+    const status=document.createElement('span');status.className='pill';status.style.marginLeft='8px';status.textContent=String(d.dispute_status).replaceAll('_',' ');
+    const issue=document.createElement('p');issue.textContent=d.issue;
+    const form=document.createElement('form');
+    const state=document.createElement('select');state.style.cssText='width:100%;padding:10px;border:1px solid #d7d9d2;border-radius:4px;font:inherit';
+    for(const value of ['in_review','resolved','rejected']){const o=document.createElement('option');o.value=value;o.textContent=value.replaceAll('_',' ');state.append(o);}state.value=d.dispute_status==='open'?'in_review':d.dispute_status;
+    const label=document.createElement('label');label.textContent='Resolution / response';
+    const response=document.createElement('textarea');response.rows=2;response.maxLength=2000;response.value=d.resolution||'';response.placeholder='Explain the review or resolution.';
+    const button=document.createElement('button');button.type='submit';button.className='btn secondary';button.textContent='Save response';
+    form.append(state,label,response,button);
+    form.addEventListener('submit',async ev=>{ev.preventDefault();button.disabled=true;try{const next=state.value;const payload={dispute_status:next,resolution:response.value.trim(),resolved_by:['resolved','rejected'].includes(next)?currentPortalUser.id:null,resolved_at:['resolved','rejected'].includes(next)?new Date().toISOString():null};const {error}=await supabase.from('worker_payment_disputes').update(payload).eq('id',d.id);if(error)throw error;message('workerPaymentAdminMessage','Worker payment query updated.','success');await loadWorkerPaymentAdmin();}catch(err){message('workerPaymentAdminMessage',err.message||'Unable to update payment query.','error');button.disabled=false;}});
+    card.append(who,status,issue,form);if(d.resolution){const note=document.createElement('p');note.className='hint';note.textContent='Previous response: '+d.resolution;card.append(note);}batchRoot.append(card);
+  }
+  const paymentRoot=$('workerPaymentsAdminList');paymentRoot.replaceChildren();
+  if(!payments.length){const p=document.createElement('p');p.className='muted';p.textContent='No payment statements have been created.';paymentRoot.append(p);}
+  for(const p of payments.slice(0,30)){
+    const b=workerAdminBatches.find(x=>x.id===p.worker_batch_id),a=assignmentsById.get(b?.assignment_id),person=peopleById.get(p.annotator_user_id);
+    const card=document.createElement('article');card.className='subpanel';
+    const line=document.createElement('p');line.textContent=(person?.full_name||person?.email||'Worker')+' · '+(b?.batch_code||'Batch')+' · '+p.currency+' '+Number(p.net_amount).toFixed(2)+' · '+String(p.payment_status).replaceAll('_',' ');
+    const due=document.createElement('p');due.className='hint';due.textContent='Expected: '+(p.expected_payment_date||'Not scheduled')+(p.paid_at?' · Paid: '+new Date(p.paid_at).toLocaleString():'');
+    card.append(line,due);paymentRoot.append(card);
+  }
+  const createBatchButton=$('createWorkerBatchButton');
+  createBatchButton.disabled=!workerAdminAssignments.length;
+}
+
+function bindWorkerPaymentAdminControls(){
+  if($('createWorkerBatchForm').dataset.bound)return;
+  $('createWorkerBatchForm').dataset.bound='1';
+  $('createWorkerBatchForm').addEventListener('submit',async ev=>{
+    ev.preventDefault();const button=$('createWorkerBatchButton');button.disabled=true;
+    try{
+      const {data,error}=await callNeonRpc('admin_create_funded_worker_batch',{
+        p_assignment_id:$('workerBatchAssignment').value,p_batch_code:$('workerBatchCode').value.trim(),
+        p_work_type:$('workerBatchType').value,p_description:$('workerBatchDescription').value.trim(),
+        p_assigned_units:Number($('workerBatchUnits').value),p_unit_label:$('workerBatchUnitLabel').value.trim(),
+        p_rate_per_unit:Number($('workerBatchRate').value),p_currency:'KES',
+        p_transport_allowance:Number($('workerBatchTransport').value||0),p_data_allowance:Number($('workerBatchData').value||0),
+        p_review_due_at:$('workerBatchReviewDue').value||null,p_worker_due_at:$('workerBatchDue').value,
+        p_client_payment_reference:$('workerBatchFundingRef').value.trim(),p_funded_amount:Number($('workerBatchFundedAmount').value),
+        p_internal_note:$('workerBatchFinanceNote').value.trim()||null
+      });
+      if(error)throw error;
+      $('createWorkerBatchForm').reset();$('workerBatchUnitLabel').value='tasks';$('workerBatchTransport').value='0';$('workerBatchData').value='0';
+      message('workerBatchAdminMessage','Funding recorded. The worker batch is now open and its agreed terms will appear in the annotator portal.','success');
+      await loadWorkerPaymentAdmin();
+    }catch(err){message('workerBatchAdminMessage',err.message||'Unable to create the funded batch.','error');}
+    finally{button.disabled=false;}
+  });
+  $('createWorkerPaymentForm').addEventListener('submit',async ev=>{
+    ev.preventDefault();const button=$('createWorkerPaymentButton');button.disabled=true;
+    try{
+      const allowance=$('workerPaymentAllowance').value;
+      const {data,error}=await callNeonRpc('admin_create_worker_payment_statement',{
+        p_worker_batch_id:$('workerPaymentBatchSelect').value,p_accepted_units:Number($('workerAcceptedUnits').value),
+        p_rejected_units:Number($('workerRejectedUnits').value||0),p_rework_units:Number($('workerReworkUnits').value||0),
+        p_allowances:allowance===''?null:Number(allowance),p_deductions:Number($('workerPaymentDeductions').value||0),
+        p_expected_payment_date:$('workerExpectedPaymentDate').value,p_worker_note:$('workerPaymentNote').value.trim()||null,
+        p_finance_note:$('workerFinanceNote').value.trim()||null
+      });
+      if(error)throw error;
+      $('createWorkerPaymentForm').reset();$('workerRejectedUnits').value='0';$('workerReworkUnits').value='0';$('workerPaymentDeductions').value='0';
+      message('workerPaymentAdminMessage','Approved payment statement created and made visible to the worker.','success');
+      await loadWorkerPaymentAdmin();
+    }catch(err){message('workerPaymentAdminMessage',err.message||'Unable to issue payment statement.','error');}
+    finally{button.disabled=false;}
+  });
+  $('workerPaymentBatchSelect').addEventListener('change',()=>{
+    const b=workerAdminBatches.find(x=>x.id===$('workerPaymentBatchSelect').value);
+    if(b){$('workerAcceptedUnits').value=Number(b.assigned_units);$('workerAcceptedUnits').max=String(b.assigned_units);$('workerPaymentAllowance').value=String(Number(b.transport_allowance||0)+Number(b.data_allowance||0));}
+  });
+  $('workerMarkPaidForm').addEventListener('submit',async ev=>{
+    ev.preventDefault();const button=$('workerMarkPaidButton');button.disabled=true;
+    try{
+      const {error}=await supabase.from('worker_payments').update({payment_status:'paid',paid_at:new Date().toISOString(),payment_reference:$('workerPaymentReference').value.trim()}).eq('id',$('workerMarkPaidSelect').value);
+      if(error)throw error;
+      $('workerPaymentReference').value='';message('workerPaidAdminMessage','Payment marked as paid with transaction reference recorded.','success');
+      await loadWorkerPaymentAdmin();
+    }catch(err){message('workerPaidAdminMessage',err.message||'Unable to record payment.','error');}
+    finally{button.disabled=false;}
+  });
+}
+
 async function loadAdminPanel(){
  $('adminPanel').classList.remove('hidden');
  const select=$('adminProject');select.replaceChildren();
@@ -1742,6 +1954,7 @@ async function loadAdminPanel(){
    const opt=document.createElement('option');opt.value='';opt.textContent='No projects available';assignmentProject.append(opt);
  }
  try{await loadAnnotatorAccounts();}catch(err){message('annotatorAdminMessage','Unable to load annotators: '+err.message,'error');}
+ try{await loadWorkerPaymentAdmin();bindWorkerPaymentAdminControls();}catch(err){message('workerPaymentAdminMessage','Unable to load worker payment controls: '+err.message,'error');}
  const accessProject=$('workspaceAccessProject');accessProject.replaceChildren();
  for(const p of adminProjects){const o=document.createElement('option');o.value=p.id;o.textContent=(p.project_code?p.project_code+' · ':'')+p.title;accessProject.append(o);}
  const accessAnnotator=$('workspaceAccessAnnotator');accessAnnotator.replaceChildren();
