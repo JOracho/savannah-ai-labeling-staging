@@ -1849,14 +1849,15 @@ async function loadWorkerPaymentAdmin(){
   const assignmentsById=new Map(workerAdminAssignments.map(a=>[a.id,a]));
   const peopleById=new Map((annotatorAccounts||[]).map(a=>[a.id,a]));
   const batchSelect=$('workerBatchAssignment');batchSelect.replaceChildren();
-  for(const a of workerAdminAssignments){
+  const assignable=workerAdminAssignments.filter(a=>['assigned','accepted','in_progress','rework'].includes(a.assignment_status)&&peopleById.has(a.annotator_user_id));
+  for(const a of assignable){
     const project=Array.isArray(a.projects)?a.projects[0]:a.projects;
     const person=peopleById.get(a.annotator_user_id);
     const option=document.createElement('option');option.value=a.id;
     option.textContent=(person?.full_name||person?.email||'Annotator')+' · '+(project?.title||'Project')+' · '+String(a.assignment_status||'').replaceAll('_',' ');
     batchSelect.append(option);
   }
-  if(!workerAdminAssignments.length){const o=document.createElement('option');o.value='';o.textContent='No assignments available';batchSelect.append(o);}
+  if(!assignable.length){const o=document.createElement('option');o.value='';o.textContent='No active assignments eligible for a new batch';batchSelect.append(o);}
   const paymentBatchSelect=$('workerPaymentBatchSelect');paymentBatchSelect.replaceChildren();
   const approvedBatches=workerAdminBatches.filter(b=>b.funding_status==='secured'&&b.batch_status==='approved'&&assignmentsById.get(b.assignment_id)?.assignment_status==='approved');
   for(const b of approvedBatches){const a=assignmentsById.get(b.assignment_id),person=peopleById.get(a?.annotator_user_id),project=Array.isArray(a?.projects)?a.projects[0]:a?.projects;const o=document.createElement('option');o.value=b.id;o.textContent=b.batch_code+' · '+(person?.full_name||person?.email||'Worker')+' · '+(project?.title||'Project');paymentBatchSelect.append(o);}
@@ -1918,7 +1919,7 @@ async function loadWorkerPaymentAdmin(){
     card.append(line,due);paymentRoot.append(card);
   }
   const createBatchButton=$('createWorkerBatchButton');
-  createBatchButton.disabled=!workerAdminAssignments.length;
+  createBatchButton.disabled=!assignable.length;
 }
 
 function bindWorkerPaymentAdminControls(){
