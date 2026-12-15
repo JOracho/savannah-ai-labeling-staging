@@ -160,7 +160,7 @@ BEGIN
   IF auth.uid() IS NULL OR NOT private.is_admin() THEN
     RAISE EXCEPTION 'Administrator access is required.';
   END IF;
-  SELECT b.*, a.annotator_user_id, a.assignment_status
+  SELECT b, a.annotator_user_id, a.assignment_status
   INTO v_batch, v_annotator_id, v_assignment_status
   FROM public.worker_batches b
   JOIN public.project_assignments a ON a.id=b.assignment_id
