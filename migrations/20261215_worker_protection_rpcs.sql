@@ -160,14 +160,16 @@ BEGIN
   IF auth.uid() IS NULL OR NOT private.is_admin() THEN
     RAISE EXCEPTION 'Administrator access is required.';
   END IF;
-  SELECT b, a.annotator_user_id, a.assignment_status
-  INTO v_batch, v_annotator_id, v_assignment_status
+  SELECT b.* INTO v_batch
   FROM public.worker_batches b
-  JOIN public.project_assignments a ON a.id=b.assignment_id
   WHERE b.id=p_worker_batch_id;
   IF v_batch.id IS NULL THEN
     RAISE EXCEPTION 'The worker batch could not be found.';
   END IF;
+  SELECT a.annotator_user_id, a.assignment_status
+  INTO v_annotator_id, v_assignment_status
+  FROM public.project_assignments a
+  WHERE a.id=v_batch.assignment_id;
   IF v_batch.funding_status <> 'secured' OR v_batch.batch_status <> 'approved' OR v_assignment_status <> 'approved' THEN
     RAISE EXCEPTION 'A payment statement can only be issued after funded work has passed review and been approved.';
   END IF;
