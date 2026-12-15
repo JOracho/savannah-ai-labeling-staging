@@ -266,6 +266,61 @@ textarea{display:block;width:100%;min-height:130px;padding:13px;border:1px solid
       </section>
       <p class="hint">Workload policy: each annotator can have one active project at a time. A new project can be allocated after the current work is submitted. Submitted work may remain with the reviewer while the annotator receives another batch. Assignments grant portal visibility only; invite the annotator's individual account into the relevant annotation workspace.</p>
     </section>
+    <section class="subpanel" id="workerFinanceAdmin" style="margin-top:20px">
+      <div class="eyebrow">Worker protection controls</div>
+      <h3 style="color:var(--green);font: bold 24px Georgia,serif;margin:0 0 6px">Funded batches & worker payments</h3>
+      <p class="muted">Create a batch only after client funding has cleared. This form records the internal funding reference and opens the batch only after the funding record is saved. The reference is visible to administrators only.</p>
+      <form id="createWorkerBatchForm">
+        <label for="workerBatchAssignment">Assigned worker and project</label>
+        <select id="workerBatchAssignment" required style="width:100%;padding:12px;border:1px solid #d7d9d2;border-radius:4px;font:inherit"></select>
+        <label for="workerBatchCode">Batch code</label><input id="workerBatchCode" maxlength="80" required placeholder="e.g. SAV-2026-001">
+        <label for="workerBatchType">Batch type</label>
+        <select id="workerBatchType" required style="width:100%;padding:12px;border:1px solid #d7d9d2;border-radius:4px;font:inherit"><option value="production">Production</option><option value="pilot">Paid pilot / calibration</option><option value="training">Mandatory project training</option></select>
+        <label for="workerBatchDescription">Scope and worker instructions</label><textarea id="workerBatchDescription" maxlength="2000" rows="3" required placeholder="Describe the work, deliverable and acceptance criteria."></textarea>
+        <div class="project-grid">
+          <div><label for="workerBatchUnits">Assigned units</label><input id="workerBatchUnits" type="number" min="0.01" step="0.01" required></div>
+          <div><label for="workerBatchUnitLabel">Unit of measurement</label><input id="workerBatchUnitLabel" maxlength="40" value="tasks" required placeholder="images, frames, hours"></div>
+          <div><label for="workerBatchRate">Rate per unit (KES)</label><input id="workerBatchRate" type="number" min="0.01" step="0.0001" required></div>
+          <div><label for="workerBatchTransport">Transport allowance (KES)</label><input id="workerBatchTransport" type="number" min="0" step="0.01" value="0"></div>
+          <div><label for="workerBatchData">Internet/data allowance (KES)</label><input id="workerBatchData" type="number" min="0" step="0.01" value="0"></div>
+          <div><label for="workerBatchReviewDue">Target review date</label><input id="workerBatchReviewDue" type="date"></div>
+          <div><label for="workerBatchDue">Worker payment due date</label><input id="workerBatchDue" type="date" required></div>
+        </div>
+        <label for="workerBatchFundingRef">Client funding confirmation reference</label><input id="workerBatchFundingRef" maxlength="160" required placeholder="Internal payment / invoice reference">
+        <label for="workerBatchFundedAmount">Confirmed funding amount (KES)</label><input id="workerBatchFundedAmount" type="number" min="0.01" step="0.01" required>
+        <label for="workerBatchFinanceNote">Internal finance note (optional)</label><textarea id="workerBatchFinanceNote" maxlength="1000" rows="2"></textarea>
+        <button class="btn" id="createWorkerBatchButton" type="submit">Confirm funding and open worker batch</button>
+      </form>
+      <div id="workerBatchAdminMessage" class="notice hidden" role="status"></div>
+      <h4 style="color:var(--green);margin:20px 0 8px">Create payment statement after QA approval</h4>
+      <p class="muted">Only approved work can be turned into an approved payment statement. The portal calculates gross and net amounts from accepted units, agreed rate and allowances.</p>
+      <form id="createWorkerPaymentForm">
+        <label for="workerPaymentBatchSelect">Approved worker batch</label><select id="workerPaymentBatchSelect" required style="width:100%;padding:12px;border:1px solid #d7d9d2;border-radius:4px;font:inherit"></select>
+        <div class="project-grid">
+          <div><label for="workerAcceptedUnits">Accepted units</label><input id="workerAcceptedUnits" type="number" min="0" step="0.01" required></div>
+          <div><label for="workerRejectedUnits">Rejected units</label><input id="workerRejectedUnits" type="number" min="0" step="0.01" value="0"></div>
+          <div><label for="workerReworkUnits">Rework units</label><input id="workerReworkUnits" type="number" min="0" step="0.01" value="0"></div>
+          <div><label for="workerPaymentAllowance">Allowances (KES; blank uses batch allowances)</label><input id="workerPaymentAllowance" type="number" min="0" step="0.01" placeholder="Use agreed batch allowances"></div>
+          <div><label for="workerPaymentDeductions">Lawful agreed deductions (KES)</label><input id="workerPaymentDeductions" type="number" min="0" step="0.01" value="0"></div>
+          <div><label for="workerExpectedPaymentDate">Expected payment date</label><input id="workerExpectedPaymentDate" type="date" required></div>
+        </div>
+        <label for="workerPaymentNote">Worker-facing payment note</label><textarea id="workerPaymentNote" maxlength="1000" rows="2" placeholder="Explain the batch result or payment calculation."></textarea>
+        <label for="workerFinanceNote">Internal finance note (optional)</label><textarea id="workerFinanceNote" maxlength="1000" rows="2"></textarea>
+        <button class="btn" id="createWorkerPaymentButton" type="submit">Approve and issue payment statement</button>
+      </form>
+      <div id="workerPaymentAdminMessage" class="notice hidden" role="status"></div>
+      <h4 style="color:var(--green);margin:20px 0 8px">Record payment and transaction reference</h4>
+      <form id="workerMarkPaidForm">
+        <label for="workerMarkPaidSelect">Payment statement</label><select id="workerMarkPaidSelect" required style="width:100%;padding:12px;border:1px solid #d7d9d2;border-radius:4px;font:inherit"></select>
+        <label for="workerPaymentReference">Bank / mobile money transaction reference</label><input id="workerPaymentReference" maxlength="160" required>
+        <button class="btn secondary" id="workerMarkPaidButton" type="submit">Mark payment as paid</button>
+      </form>
+      <div id="workerPaidAdminMessage" class="notice hidden" role="status"></div>
+      <h4 style="color:var(--green);margin:20px 0 8px">Worker payment queries</h4>
+      <div id="workerDisputesAdminList" class="project-list"><p class="muted">Loading worker payment queries…</p></div>
+      <h4 style="color:var(--green);margin:20px 0 8px">Recent payment statements</h4>
+      <div id="workerPaymentsAdminList" class="project-list"><p class="muted">Loading payment records…</p></div>
+    </section>
     <section class="subpanel" style="margin-top:18px">
       <h3 style="color:var(--green);font: bold 24px Georgia,serif;margin:0 0 6px">Assignment review</h3>
       <p class="muted">Review work submitted by annotators. Approve completed work or request corrections.</p>
@@ -303,13 +358,24 @@ textarea{display:block;width:100%;min-height:130px;padding:13px;border:1px solid
       <div class="stat"><strong id="annotatorActiveCount">0</strong><span>In progress</span></div>
       <div class="stat"><strong id="annotatorSubmittedCount">0</strong><span>Submitted for review</span></div>
     </div>
+    <section class="panel" id="workerPaymentsPanel" style="margin-bottom:20px">
+      <div class="eyebrow">Worker protection</div>
+      <h2 style="color:var(--green);font: bold 25px Georgia,serif;margin:6px 0">My batch terms & payments</h2>
+      <p class="muted">Review the funded batch terms, accepted work, payment statements and payment queries. Do not begin a batch until its status is open and its terms are visible here.</p>
+      <div id="workerBatchCards" class="project-list"><p class="muted">Loading your funded batches…</p></div>
+      <h3 style="color:var(--green);margin:22px 0 8px">Payment statements</h3>
+      <div id="workerPaymentStatements" class="project-list"><p class="muted">Loading payment statements…</p></div>
+      <h3 style="color:var(--green);margin:22px 0 8px">My payment queries</h3>
+      <div id="workerPaymentDisputes" class="project-list"><p class="muted">Loading payment queries…</p></div>
+      <p class="hint"><a href="worker-standards.html" target="_blank" rel="noopener noreferrer">Read the Savannah Worker Standards & Payment Policy ↗</a></p>
+    </section>
     <div id="annotatorMessage" class="notice hidden" role="status"></div>
     <div id="annotatorAssignments" class="project-list"></div>
   </section>
   <div id="projects" class="project-list"></div>
 </section>
 </main>
-<footer class="footer"><div class="wrap">© <span id="year"></span> Savannah AI Labeling · Ground Truth. Built with Precision.</div></footer>
+<footer class="footer"><div class="wrap">© <span id="year"></span> Savannah AI Labeling · <a href="worker-standards.html" style="color:inherit">Worker Standards & Payment</a> · Ground Truth. Built with Precision.</div></footer>
 <script>
 /* Keep the sign-in / registration tabs usable even if the authentication module fails to load. */
 window.SAVANNAH_AUTH_MODE = 'login';
