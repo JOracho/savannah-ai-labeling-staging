@@ -1301,7 +1301,7 @@ async function loadAnnotatorDashboard(user){
     if(hasFundedBatch) await renderQaIssues({id:assignment.id,projectId:project.id,annotatorId:user.id},card,'annotator',user,()=>loadAnnotatorDashboard(user));
     else {const hold=document.createElement('p');hold.className='notice';hold.textContent='Work is on hold until Savannah opens a funded batch and confirms your rate, scope and payment due date. Do not begin annotation or mandatory project training yet.';card.append(hold);}
     const taskReference=(assignment.external_task_reference||'').trim();
-    if(taskReference&&hasFundedBatch){
+    if(taskReference&&canStartFundedWork){
       try{
         const taskUrl=new URL(taskReference);
         if(taskUrl.protocol==='https:'){
@@ -1316,7 +1316,7 @@ async function loadAnnotatorDashboard(user){
       }
     }
     const workspace=project.annotation_workspace_url;
-    if(workspace&&hasFundedBatch){
+    if(workspace&&canStartFundedWork){
       try{
         const parsed=new URL(workspace);
         if(parsed.protocol==='https:'){
@@ -1387,7 +1387,7 @@ if(canStartFundedWork&&['in_progress','rework'].includes(assignment.assignment_s
       }catch(err){status.textContent=err.message||'Unable to submit files.';btn.disabled=false;}});
       submitBox.append(form);card.append(submitBox);
     }
-    if(['in_progress','rework'].includes(assignment.assignment_status) && String(assignment.platform||'').toLowerCase()==='supervisely'){
+    if(canStartFundedWork&&['in_progress','rework'].includes(assignment.assignment_status) && String(assignment.platform||'').toLowerCase()==='supervisely'){
       const submitBox=document.createElement('div');submitBox.className='subpanel';submitBox.style.marginTop='14px';
       const title=document.createElement('h4');title.textContent='Submit completed Supervisely work';title.style.color='var(--green)';submitBox.append(title);
       const pointcloud=/(lidar|point cloud|3d)/i.test((project.service_type||'')+' '+(project.title||''));
@@ -1802,6 +1802,12 @@ async function loadWorkerPaymentAdmin(){
   if(!approvedBatches.length){const o=document.createElement('option');o.value='';o.textContent='No QA-approved funded batches yet';paymentBatchSelect.append(o);}
   paymentBatchSelect.disabled=!approvedBatches.length;
   $('createWorkerPaymentButton').disabled=!approvedBatches.length;
+  if(approvedBatches.length){
+    paymentBatchSelect.value=approvedBatches[0].id;
+    $('workerAcceptedUnits').value=Number(approvedBatches[0].assigned_units);
+    $('workerAcceptedUnits').max=String(approvedBatches[0].assigned_units);
+    $('workerPaymentAllowance').value=String(Number(approvedBatches[0].transport_allowance||0)+Number(approvedBatches[0].data_allowance||0));
+  }
   const paidSelect=$('workerMarkPaidSelect');paidSelect.replaceChildren();
   const payments=paymentResult.data||[];
   const unpaid=payments.filter(p=>['approved','processing'].includes(p.payment_status));
@@ -1954,7 +1960,8 @@ async function loadAdminPanel(){
    const opt=document.createElement('option');opt.value='';opt.textContent='No projects available';assignmentProject.append(opt);
  }
  try{await loadAnnotatorAccounts();}catch(err){message('annotatorAdminMessage','Unable to load annotators: '+err.message,'error');}
- try{await loadWorkerPaymentAdmin();bindWorkerPaymentAdminControls();}catch(err){message('workerPaymentAdminMessage','Unable to load worker payment controls: '+err.message,'error');}
+ bindWorkerPaymentAdminControls();
+ try{await loadWorkerPaymentAdmin();}catch(err){message('workerPaymentAdminMessage','Unable to load worker payment controls: '+err.message,'error');}
  const accessProject=$('workspaceAccessProject');accessProject.replaceChildren();
  for(const p of adminProjects){const o=document.createElement('option');o.value=p.id;o.textContent=(p.project_code?p.project_code+' · ':'')+p.title;accessProject.append(o);}
  const accessAnnotator=$('workspaceAccessAnnotator');accessAnnotator.replaceChildren();
