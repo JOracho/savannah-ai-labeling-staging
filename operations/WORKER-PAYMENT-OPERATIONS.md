@@ -44,7 +44,7 @@ This procedure supports the public Worker Standards & Payment Policy. It is an o
 
 Only one active or submitted batch may exist for an assignment at a time. Complete review before opening another batch. For milestone payments, split the work into separately funded batches; each batch currently produces one payment statement.
 
-The database will reject an attempt to open a batch without a funding record, a positive worker rate and a worker payment due date. Confirmed funding must cover the worker batch's calculated compensation and allowances.
+The database will reject an attempt to open a batch without a funding record, a positive worker rate and a worker payment due date. Confirmed funding must cover the worker batch's calculated compensation and allowances. Funding evidence is admin-only and immutable after recording. Once a worker accepts batch terms, the rate, scope, allowances and due date cannot be silently changed; create a new batch and obtain fresh acceptance for any change.
 
 ## C. Worker terms acceptance and external tool access
 
@@ -77,7 +77,7 @@ The database will reject an attempt to open a batch without a funding record, a 
 9. Select **Approve and issue payment statement**.
 10. Verify the statement appears in the worker's dashboard with gross, allowances, deductions and net amount.
 
-Approved financial amounts are locked in the database. If a correction is required after approval, do not silently edit the record; document the issue and use an authorized adjustment process.
+Approved financial amounts, due dates and worker-facing terms are locked in the database. Payment status can progress from approved to processing to paid, but cannot be reset to draft or silently reversed. If a correction is required, do not edit the approved record; document the reason and approval in the finance ledger and issue a separately documented supplemental or corrective record. The portal does not yet automate that adjustment workflow.
 
 ## F. Make and record payment
 
