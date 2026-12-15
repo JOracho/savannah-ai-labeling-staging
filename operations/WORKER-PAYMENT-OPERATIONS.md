@@ -42,6 +42,8 @@ This procedure supports the public Worker Standards & Payment Policy. It is an o
 9. Submit **Confirm funding and open worker batch**.
 10. Confirm the batch appears as open and funded in the admin list.
 
+Only one active or submitted batch may exist for an assignment at a time. Complete review before opening another batch. For milestone payments, split the work into separately funded batches; each batch currently produces one payment statement.
+
 The database will reject an attempt to open a batch without a funding record, a positive worker rate and a worker payment due date. Confirmed funding must cover the worker batch's calculated compensation and allowances.
 
 ## C. Worker terms acceptance and external tool access
