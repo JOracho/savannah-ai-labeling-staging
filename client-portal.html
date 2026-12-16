@@ -363,6 +363,28 @@ textarea{display:block;width:100%;min-height:130px;padding:13px;border:1px solid
       <div class="eyebrow">Worker protection</div>
       <h2 style="color:var(--green);font: bold 25px Georgia,serif;margin:6px 0">My batch terms & payments</h2>
       <p class="muted">Review the funded batch terms, accepted work, payment statements and payment queries. Do not begin a batch until its status is open and its terms are visible here.</p>
+      <section class="subpanel" id="workerPayoutProfile" style="margin:16px 0">
+        <h3 style="color:var(--green);margin:0 0 6px">My payout method</h3>
+        <p class="muted">Choose how Savannah should pay you. Keep these details accurate. Only you and authorized Savannah finance administrators can view them.</p>
+        <form id="workerPayoutForm">
+          <label for="workerPayoutMethod">Preferred payment method</label>
+          <select id="workerPayoutMethod" required style="width:100%;padding:12px;border:1px solid #d7d9d2;border-radius:4px;font:inherit">
+            <option value="mpesa">M-Pesa</option><option value="bank">Bank transfer</option>
+          </select>
+          <div id="workerMpesaFields">
+            <label for="workerMpesaPhone">M-Pesa phone number</label>
+            <input id="workerMpesaPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="07XXXXXXXX or +2547XXXXXXXX" pattern="(\\+254|254|0)7[0-9]{8}">
+          </div>
+          <div id="workerBankFields" class="hidden">
+            <label for="workerBankName">Bank name</label><input id="workerBankName" maxlength="120" autocomplete="off">
+            <label for="workerBankAccountName">Account holder name</label><input id="workerBankAccountName" maxlength="160" autocomplete="name">
+            <label for="workerBankAccountNumber">Account number</label><input id="workerBankAccountNumber" maxlength="40" autocomplete="off">
+            <label for="workerBankBranch">Branch / branch code (optional)</label><input id="workerBankBranch" maxlength="80" autocomplete="off">
+          </div>
+          <button class="btn" id="saveWorkerPayout" type="submit" style="margin-top:14px">Save payout details</button>
+        </form>
+        <div id="workerPayoutMessage" class="notice hidden" role="status"></div>
+      </section>
       <div id="workerBatchCards" class="project-list"><p class="muted">Loading your funded batches…</p></div>
       <h3 style="color:var(--green);margin:22px 0 8px">Payment statements</h3>
       <div id="workerPaymentStatements" class="project-list"><p class="muted">Loading payment statements…</p></div>
@@ -1182,8 +1204,54 @@ $('workspaceAccessForm').addEventListener('submit',async(e)=>{
  finally{button.disabled=false;}
 });
 
+
+function bindWorkerPayoutForm(user){
+  const form=$('workerPayoutForm');
+  if(!form||form.dataset.bound==='yes')return;
+  form.dataset.bound='yes';
+  const method=$('workerPayoutMethod'),mpesa=$('workerMpesaFields'),bank=$('workerBankFields');
+  const phone=$('workerMpesaPhone'),bankName=$('workerBankName'),accountName=$('workerBankAccountName'),accountNumber=$('workerBankAccountNumber'),branch=$('workerBankBranch');
+  const toggle=()=>{
+    const isMpesa=method.value==='mpesa';
+    mpesa.classList.toggle('hidden',!isMpesa);bank.classList.toggle('hidden',isMpesa);
+    phone.required=isMpesa;bankName.required=!isMpesa;accountName.required=!isMpesa;accountNumber.required=!isMpesa;
+  };
+  method.addEventListener('change',toggle);toggle();
+  form.addEventListener('submit',async ev=>{
+    ev.preventDefault();const button=$('saveWorkerPayout');button.disabled=true;
+    const isMpesa=method.value==='mpesa';
+    const payload={worker_user_id:user.id,preferred_method:method.value,
+      mpesa_phone:isMpesa?phone.value.trim():null,
+      bank_name:isMpesa?null:bankName.value.trim(),
+      account_name:isMpesa?null:accountName.value.trim(),
+      account_number:isMpesa?null:accountNumber.value.trim(),
+      branch_code:isMpesa?null:(branch.value.trim()||null),updated_at:new Date().toISOString()};
+    try{
+      const {error}=await supabase.from('worker_payout_profiles').upsert(payload,{onConflict:'worker_user_id'});
+      if(error)throw error;
+      message('workerPayoutMessage','Your payout method has been saved. You can update it here if your details change.','success');
+    }catch(err){message('workerPayoutMessage',err.message||'Unable to save payout details.','error');}
+    finally{button.disabled=false;}
+  });
+}
+async function loadWorkerPayoutProfile(user){
+  bindWorkerPayoutForm(user);
+  const {data,error}=await supabase.from('worker_payout_profiles')
+    .select('preferred_method,mpesa_phone,bank_name,account_name,account_number,branch_code')
+    .eq('worker_user_id',user.id).maybeSingle();
+  if(error)throw error;
+  if(!data)return;
+  $('workerPayoutMethod').value=data.preferred_method||'mpesa';
+  $('workerMpesaPhone').value=data.mpesa_phone||'';
+  $('workerBankName').value=data.bank_name||'';
+  $('workerBankAccountName').value=data.account_name||'';
+  $('workerBankAccountNumber').value=data.account_number||'';
+  $('workerBankBranch').value=data.branch_code||'';
+  $('workerPayoutMethod').dispatchEvent(new Event('change'));
+}
 async function loadWorkerPaymentPanel(user, assignments){
   const ids=(assignments||[]).map(a=>a.id);
+  await loadWorkerPayoutProfile(user);
   const batchRoot=$('workerBatchCards'),paymentRoot=$('workerPaymentStatements'),disputeRoot=$('workerPaymentDisputes');
   batchRoot.replaceChildren();paymentRoot.replaceChildren();disputeRoot.replaceChildren();
   let batches=[],payments=[],disputes=[];
