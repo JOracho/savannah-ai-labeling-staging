@@ -27,3 +27,5 @@ for insert to authenticated with check (private.current_app_role() = 'annotator'
 create policy worker_payout_profiles_worker_update on public.worker_payout_profiles
 for update to authenticated using (worker_user_id = auth.uid() and private.current_app_role() = 'annotator')
 with check (worker_user_id = auth.uid() and private.current_app_role() = 'annotator');
+
+grant select, insert, update on public.worker_payout_profiles to authenticated;
