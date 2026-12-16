@@ -1905,17 +1905,19 @@ let workerAdminBatches=[];
 let workerAdminAssignments=[];
 
 async function loadWorkerPaymentAdmin(){
-  const [assignmentResult,batchResult,paymentResult,disputeResult]=await Promise.all([
+  const [assignmentResult,batchResult,paymentResult,disputeResult,payoutResult]=await Promise.all([
     supabase.from('project_assignments').select('id,project_id,annotator_user_id,assignment_status,assigned_at,projects(title,project_code)').order('assigned_at',{ascending:false}),
     supabase.from('worker_batches').select('id,assignment_id,project_id,batch_code,work_type,assigned_units,unit_label,rate_per_unit,currency,transport_allowance,data_allowance,batch_status,funding_status,worker_due_at').order('created_at',{ascending:false}),
     supabase.from('worker_payments').select('id,worker_batch_id,annotator_user_id,net_amount,currency,payment_status,expected_payment_date,paid_at,payment_reference,created_at').order('created_at',{ascending:false}),
-    supabase.from('worker_payment_disputes').select('id,payment_id,worker_user_id,issue,dispute_status,resolution,created_at').order('created_at',{ascending:false})
+    supabase.from('worker_payment_disputes').select('id,payment_id,worker_user_id,issue,dispute_status,resolution,created_at').order('created_at',{ascending:false}),
+    supabase.from('worker_payout_profiles').select('worker_user_id,preferred_method,mpesa_phone,bank_name,account_name,account_number,branch_code')
   ]);
-  for(const result of [assignmentResult,batchResult,paymentResult,disputeResult])if(result.error)throw result.error;
+  for(const result of [assignmentResult,batchResult,paymentResult,disputeResult,payoutResult])if(result.error)throw result.error;
   workerAdminAssignments=assignmentResult.data||[];
   workerAdminBatches=batchResult.data||[];
   const assignmentsById=new Map(workerAdminAssignments.map(a=>[a.id,a]));
   const peopleById=new Map((annotatorAccounts||[]).map(a=>[a.id,a]));
+  const payoutByWorker=new Map((payoutResult.data||[]).map(p=>[p.worker_user_id,p]));
   const batchSelect=$('workerBatchAssignment');batchSelect.replaceChildren();
   const assignable=workerAdminAssignments.filter(a=>['assigned','accepted','in_progress','rework'].includes(a.assignment_status)&&peopleById.has(a.annotator_user_id));
   for(const a of assignable){
@@ -1956,7 +1958,7 @@ async function loadWorkerPaymentAdmin(){
     ['Open payment queries',openDisputes],
     ['Paid on time',paidOnTime]
   ]){const box=document.createElement('div');box.className='stat';const strong=document.createElement('strong');strong.textContent=String(value);const span=document.createElement('span');span.textContent=label;box.append(strong,span);financeStats.append(box);}
-  for(const p of unpaid){const b=workerAdminBatches.find(x=>x.id===p.worker_batch_id),a=assignmentsById.get(b?.assignment_id),person=peopleById.get(p.annotator_user_id);const o=document.createElement('option');o.value=p.id;o.textContent=(person?.full_name||person?.email||'Worker')+' · '+(b?.batch_code||'Batch')+' · '+p.currency+' '+Number(p.net_amount).toFixed(2);paidSelect.append(o);}
+  for(const p of unpaid){const b=workerAdminBatches.find(x=>x.id===p.worker_batch_id),a=assignmentsById.get(b?.assignment_id),person=peopleById.get(p.annotator_user_id),payout=payoutByWorker.get(p.annotator_user_id);const method=payout?.preferred_method==='mpesa'?'M-Pesa':payout?.preferred_method==='bank'?'Bank':'Payout details missing';const o=document.createElement('option');o.value=p.id;o.textContent=(person?.full_name||person?.email||'Worker')+' · '+method+' · '+(b?.batch_code||'Batch')+' · '+p.currency+' '+Number(p.net_amount).toFixed(2);paidSelect.append(o);}
   if(!unpaid.length){const o=document.createElement('option');o.value='';o.textContent='No approved payments awaiting transfer';paidSelect.append(o);}
   $('workerMarkPaidButton').disabled=!unpaid.length;
   const batchRoot=$('workerDisputesAdminList');batchRoot.replaceChildren();
@@ -1985,7 +1987,11 @@ async function loadWorkerPaymentAdmin(){
     const card=document.createElement('article');card.className='subpanel';
     const line=document.createElement('p');line.textContent=(person?.full_name||person?.email||'Worker')+' · '+(b?.batch_code||'Batch')+' · '+p.currency+' '+Number(p.net_amount).toFixed(2)+' · '+String(p.payment_status).replaceAll('_',' ');
     const due=document.createElement('p');due.className='hint';due.textContent='Expected: '+(p.expected_payment_date||'Not scheduled')+(p.paid_at?' · Paid: '+new Date(p.paid_at).toLocaleString():'');
-    card.append(line,due);paymentRoot.append(card);
+    const payout=payoutByWorker.get(p.annotator_user_id);const destination=document.createElement('p');destination.className='hint';
+    if(payout?.preferred_method==='mpesa')destination.textContent='Payout method: M-Pesa · '+payout.mpesa_phone;
+    else if(payout?.preferred_method==='bank')destination.textContent='Payout method: Bank transfer · '+payout.bank_name+' · '+payout.account_name+' · Account '+payout.account_number+(payout.branch_code?' · Branch '+payout.branch_code:'');
+    else destination.textContent='Payout method: Not provided. Ask the worker to add payout details before transferring.';
+    card.append(line,due,destination);paymentRoot.append(card);
   }
   const createBatchButton=$('createWorkerBatchButton');
   createBatchButton.disabled=!assignable.length;
