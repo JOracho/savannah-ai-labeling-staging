@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Savannah VLA Studio internal portfolio annotation workspace.">
+<meta name="description" content="Savannah VLA Studio internal hub workspace.">
 <title>VLA Studio | Savannah AI Labeling</title>
 <style>
 :root{--green:#183d2b;--green2:#28563d;--gold:#c6a46a;--ivory:#f7f5ef;--ink:#1e2922;--muted:#68736b;--line:#e5e1d7;--white:#fff;--red:#9c3528;--amber:#8a5b0a}
@@ -14,7 +14,7 @@ header{background:var(--green);color:#fff;padding:13px 0}.wrap{width:min(1440px,
 </head>
 <body>
 <header><div class="wrap nav"><div class="brand">SAVANNAH AI LABELING · VLA STUDIO</div><a href="client-portal.html?portal=admin">← Admin portal</a></div></header>
-<section class="hero"><div class="wrap"><div class="eyebrow">Internal portfolio workspace</div><h1>Video action segmentation & captioning</h1><p>Annotate the video and its temporal descriptions together. Every action and caption is linked to a video interval.</p></div></section>
+<section class="hero"><div class="wrap"><div class="eyebrow">Internal Hub Workspace</div><h1>Video action segmentation & captioning</h1><p>Annotate the video and its temporal descriptions together. Every action and caption is linked to a video interval.</p></div></section>
 <main class="wrap main">
 <div id="pageMessage" class="notice">Checking your Savannah administrator session…</div>
 <div id="studio" class="hide">
@@ -187,7 +187,7 @@ async function initialise(){
   video.src=task.video_url;video.addEventListener('loadedmetadata',()=>{if(Number.isFinite(video.duration)&&video.duration>0){duration=video.duration;$('duration').textContent=duration.toFixed(1)+'s';}updatePlayhead();});
   video.addEventListener('timeupdate',updatePlayhead);video.addEventListener('seeked',updatePlayhead);
   renderAll();$('saveState').textContent='Saved · v'+doc.version;
-  $('studio').classList.remove('hide');showMessage('Signed in as '+(user.email||'Savannah administrator')+'. Your VLA portfolio annotation workspace is ready.','success');
+  $('studio').classList.remove('hide');showMessage('Signed in as '+(user.email||'Savannah administrator')+'. Your VLA Internal Hub Workspace is ready.','success');
   if(doc.trigger_qa_result&&Object.keys(doc.trigger_qa_result).length){qaPassed=doc.annotation_status==='trigger_passed';showQa(doc.trigger_qa_result);$('readyForQa').disabled=!qaPassed;}
  }catch(err){showMessage('Unable to open VLA Studio: '+(err.message||'Unknown error'),'error');}
 }
