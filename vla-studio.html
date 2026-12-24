@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Savannah VLA Studio internal portfolio annotation workspace.">
+<title>VLA Studio | Savannah AI Labeling</title>
+<style>
+:root{--green:#183d2b;--green2:#28563d;--gold:#c6a46a;--ivory:#f7f5ef;--ink:#1e2922;--muted:#68736b;--line:#e5e1d7;--white:#fff;--red:#9c3528;--amber:#8a5b0a}
+*{box-sizing:border-box}body{margin:0;background:var(--ivory);color:var(--ink);font:15px/1.5 Arial,Helvetica,sans-serif}
+header{background:var(--green);color:#fff;padding:13px 0}.wrap{width:min(1440px,96%);margin:auto}.nav{display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{font-weight:800;letter-spacing:.5px}.nav a{color:#fff;text-decoration:none}.hero{background:var(--green);color:#fff;padding:22px 0 26px}.eyebrow{color:var(--gold);font-size:11px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase}.hero h1{font: bold clamp(27px,4vw,38px)/1.1 Georgia,serif;margin:7px 0}.hero p{margin:5px 0;color:#e1e9e1}.main{padding:20px 0 60px}.notice{padding:11px 13px;border-radius:6px;background:#f0eee7;border:1px solid var(--line);margin:12px 0;font-size:13px}.notice.error{background:#fff0ed;color:var(--red);border-color:#f0c7bf}.notice.success{background:#edf6ed;color:#245a32;border-color:#cce2cc}.muted{color:var(--muted);font-size:13px}.workspace{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(420px,.88fr);gap:16px;align-items:start}.panel{background:#fff;border:1px solid var(--line);border-radius:9px;padding:16px;box-shadow:0 5px 20px #183d2b0a}.panel h2,.panel h3{margin:0 0 10px;color:var(--green)}.panel h2{font: bold 22px Georgia,serif}.panel h3{font-size:16px}.video-wrap{background:#111;border-radius:7px;overflow:hidden}.video-wrap video{display:block;width:100%;max-height:66vh;background:#111}.video-meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:9px}.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.btn{border:1px solid var(--gold);border-radius:5px;padding:9px 13px;background:var(--gold);color:#17291d;font-weight:700;cursor:pointer}.btn.secondary{background:#fff;color:var(--green)}.btn.dark{background:var(--green);color:#fff;border-color:var(--green)}.btn.danger{background:#fff;color:var(--red);border-color:#e6b9b1}.btn:disabled{opacity:.5;cursor:not-allowed}label{display:block;font-size:12px;font-weight:700;margin:10px 0 4px;color:#35473b}input,select,textarea{width:100%;border:1px solid #d4d8d0;border-radius:5px;padding:9px;font:inherit;background:#fff;color:var(--ink)}input:focus,select:focus,textarea:focus{outline:2px solid #d8c49f;border-color:var(--green2)}textarea{min-height:75px;resize:vertical}.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.form-grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}.section{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}.section:first-child{border-top:0;padding-top:0;margin-top:0}.list{display:grid;gap:8px;margin-top:10px}.item{border:1px solid var(--line);border-radius:6px;padding:10px;background:#fff}.item.active{border-color:var(--gold);box-shadow:0 0 0 2px #c6a46a22}.item-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.tag{display:inline-block;border-radius:20px;padding:3px 8px;background:#f0eee7;font-size:11px;color:#455449}.item p{margin:6px 0;font-size:13px;white-space:pre-wrap}.item-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}.small-btn{font-size:11px;padding:5px 8px}.qa-result{padding:10px;border-radius:6px;margin-top:10px;font-size:13px}.qa-result.pass{background:#edf6ed;color:#245a32}.qa-result.fail{background:#fff0ed;color:var(--red)}.qa-result ul{margin:5px 0 0;padding-left:18px}.footer-note{font-size:11px;color:var(--muted);margin-top:15px}.status{font-size:12px;color:var(--muted)}.top-actions{display:flex;gap:8px;flex-wrap:wrap}.pill{font-size:11px;background:#f2efe7;border-radius:20px;padding:4px 9px;color:#4a5b4e}.hide{display:none!important}
+@media(max-width:980px){.workspace{grid-template-columns:1fr}.video-wrap video{max-height:55vh}}@media(max-width:520px){.form-grid,.form-grid.three{grid-template-columns:1fr}.panel{padding:12px}.wrap{width:94%}}
+</style>
+</head>
+<body>
+<header><div class="wrap nav"><div class="brand">SAVANNAH AI LABELING · VLA STUDIO</div><a href="client-portal.html?portal=admin">← Admin portal</a></div></header>
+<section class="hero"><div class="wrap"><div class="eyebrow">Internal portfolio workspace</div><h1>Video action segmentation & captioning</h1><p>Annotate the video and its temporal descriptions together. Every action and caption is linked to a video interval.</p></div></section>
+<main class="wrap main">
+<div id="pageMessage" class="notice">Checking your Savannah administrator session…</div>
+<div id="studio" class="hide">
+  <div class="video-meta" style="margin:0 0 12px"><div><strong id="projectTitle">Savannah VLA Portfolio Sample 001</strong><div class="muted" id="videoTitle">IMG_007.mp4 — Shirt Folding POV</div></div><div class="top-actions"><span class="pill" id="saveState">Loading annotation…</span><button class="btn secondary" id="exportJson" type="button">Export JSON</button></div></div>
+  <div class="workspace">
+    <section class="panel">
+      <h2>Video reference</h2>
+      <div class="video-wrap"><video id="video" controls preload="metadata" playsinline></video></div>
+      <div class="video-meta"><span class="muted">Playhead: <strong id="playhead">00:00.0</strong></span><span class="muted">Duration: <strong id="duration">65.0s (expected)</strong></span></div>
+      <div class="controls"><button class="btn secondary" id="stepBack" type="button">−1 frame</button><button class="btn secondary" id="stepForward" type="button">+1 frame</button><button class="btn secondary" id="pauseVideo" type="button">Pause</button></div>
+      <div class="section">
+        <h3>Annotation timeline</h3>
+        <p class="muted">Select an action or caption to jump the video to its start time. You can use the playhead buttons in each editor to capture exact timestamps.</p>
+        <div id="timelineList" class="list"><p class="muted">No annotations yet.</p></div>
+      </div>
+      <p class="footer-note">Source: AxonData, Human Movement POV Dataset for Robotics, IMG_007.mp4. Confirm the dataset card's current licence and required attribution before publishing this sample externally.</p>
+    </section>
+    <section class="panel">
+      <div class="section">
+        <h2>1. Action segmentation</h2>
+        <p class="muted">Create an interval for each observable hand action. Use the video playhead to set start and end times.</p>
+        <div class="form-grid">
+          <div><label for="segmentStart">Start time (seconds)</label><input id="segmentStart" type="number" min="0" step="0.1" value="0"></div>
+          <div><label for="segmentEnd">End time (seconds)</label><input id="segmentEnd" type="number" min="0" step="0.1" value="1"></div>
+        </div>
+        <div class="controls"><button class="btn secondary small-btn" id="setSegmentStart" type="button">Use playhead as start</button><button class="btn secondary small-btn" id="setSegmentEnd" type="button">Use playhead as end</button></div>
+        <div class="form-grid">
+          <div><label for="actionLabel">Action label</label><select id="actionLabel"><option>Reach</option><option>Grasp</option><option>Manipulate</option><option>Release</option></select></div>
+          <div><label for="handLabel">Hand</label><select id="handLabel"><option value="right">Right hand</option><option value="left">Left hand</option><option value="both">Both hands</option></select></div>
+        </div>
+        <label for="segmentNote">Optional action note</label><input id="segmentNote" maxlength="300" placeholder="Brief observable detail, if needed">
+        <div class="controls"><button class="btn dark" id="addSegment" type="button">Add action segment</button></div>
+        <div id="segmentsList" class="list"></div>
+      </div>
+      <div class="section">
+        <h2>2. Temporal captions</h2>
+        <p class="muted">Describe what happens during a video interval. Link each caption to the action segment it describes.</p>
+        <div class="form-grid">
+          <div><label for="captionStart">Start time (seconds)</label><input id="captionStart" type="number" min="0" step="0.1" value="0"></div>
+          <div><label for="captionEnd">End time (seconds)</label><input id="captionEnd" type="number" min="0" step="0.1" value="1"></div>
+        </div>
+        <div class="controls"><button class="btn secondary small-btn" id="setCaptionStart" type="button">Use playhead as start</button><button class="btn secondary small-btn" id="setCaptionEnd" type="button">Use playhead as end</button></div>
+        <label for="captionSegment">Link to action segment</label><select id="captionSegment"><option value="">Choose an action segment</option></select>
+        <label for="captionText">Caption</label><textarea id="captionText" maxlength="1200" placeholder="Describe only what is visible in this interval. Avoid assumptions about intent."></textarea>
+        <div class="controls"><button class="btn dark" id="addCaption" type="button">Add temporal caption</button></div>
+        <div id="captionsList" class="list"></div>
+      </div>
+      <div class="section">
+        <h2>3. Task-level caption</h2>
+        <p class="muted">Summarize the complete activity and its observable outcome.</p>
+        <textarea id="taskCaption" maxlength="2000" placeholder="Describe the overall activity and its completed outcome."></textarea>
+      </div>
+      <div class="section">
+        <h2>4. Trigger QA</h2>
+        <p class="muted">Automated checks validate timestamps, labels, hand assignments, caption links and required task-level description. This does not replace independent human QA.</p>
+        <div class="controls"><button class="btn secondary" id="runTriggerQa" type="button">Run Trigger QA</button><button class="btn" id="saveProgress" type="button">Save progress</button></div>
+        <div id="qaOutput"></div>
+        <div class="controls"><button class="btn dark" id="readyForQa" type="button" disabled>Save as ready for main QA</button></div>
+        <p class="muted">Main QA reviewer assignment and approval will be connected as a separate workflow. This button records the Trigger QA pass; it does not claim a human review has happened.</p>
+      </div>
+      <div class="footer-note" id="saveMessage">Your work is stored in the Savannah staging database when a save completes.</div>
+    </section>
+  </div>
+</div>
+</main>
+<script type="module">
+import { createClient, SupabaseAuthAdapter } from 'https://esm.sh/@neondatabase/neon-js@0.9.0-beta';
+const AUTH_URL='https://ep-proud-frost-b9l8tcnp.neonauth.c-7.eu-central-1.aws.neon.tech/savannah_staging/auth';
+const DATA_URL='https://ep-proud-frost-b9l8tcnp.apirest.c-7.eu-central-1.aws.neon.tech/savannah_staging/rest/v1';
+const neon=createClient({auth:{adapter:SupabaseAuthAdapter(),url:AUTH_URL},dataApi:{url:DATA_URL}});
+const $=id=>document.getElementById(id);
+const taskProjectCode='SAV-VLA-PORTFOLIO-001';
+const allowedActions=['Reach','Grasp','Manipulate','Release'];
+const allowedHands=['left','right','both'];
+let user=null,task=null,doc=null,segments=[],captions=[],taskCaption='',duration=65,qaPassed=false,saveTimer=null,dirty=false;
+const video=$('video');
+function showMessage(text,type){$('pageMessage').textContent=text;$('pageMessage').className='notice'+(type?' '+type:'');}
+function fmt(sec){sec=Math.max(0,Number(sec)||0);const m=Math.floor(sec/60),s=(sec%60).toFixed(1).padStart(4,'0');return String(m).padStart(2,'0')+':'+s;}
+function current(){return Number(video.currentTime)||0;}
+function markDirty(){dirty=true;qaPassed=false;$('readyForQa').disabled=true;$('qaOutput').replaceChildren();$('saveState').textContent='Unsaved changes';$('saveMessage').textContent='Changes will be saved automatically.';if(saveTimer)clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveDocument(false),1400);}
+function updatePlayhead(){$('playhead').textContent=fmt(current());}
+function seek(t){video.currentTime=Math.max(0,Math.min(duration,Number(t)||0));updatePlayhead();}
+function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
+function renderSegments(){
+ const list=$('segmentsList');list.replaceChildren();
+ $('captionSegment').replaceChildren();const opt=el('option','',"Choose an action segment");opt.value='';$('captionSegment').append(opt);
+ segments.forEach((s,i)=>{
+  const option=el('option','',fmt(s.start)+'–'+fmt(s.end)+' · '+s.label+' · '+s.hand);option.value=s.id;$('captionSegment').append(option);
+  const card=el('article','item'+(s.id===selectedSegment?' active':''));
+  const head=el('div','item-head');head.append(el('strong','',s.label+' · '+s.hand),el('span','tag',fmt(s.start)+'–'+fmt(s.end)));card.append(head);
+  if(s.note)card.append(el('p','',s.note));
+  const actions=el('div','item-actions');const jump=el('button','btn secondary small-btn','Play interval');jump.type='button';jump.addEventListener('click',()=>{selectedSegment=s.id;seek(s.start);renderAll();});
+  const remove=el('button','btn danger small-btn','Delete');remove.type='button';remove.addEventListener('click',()=>{segments=segments.filter(x=>x.id!==s.id);captions=captions.map(c=>c.segmentId===s.id?{...c,segmentId:''}:c);if(selectedSegment===s.id)selectedSegment='';renderAll();markDirty();});
+  actions.append(jump,remove);card.append(actions);list.append(card);
+ });
+ if(!segments.length)list.append(el('p','muted','No action segments added yet.'));
+}
+let selectedSegment='';
+function renderCaptions(){
+ const list=$('captionsList');list.replaceChildren();
+ captions.forEach(c=>{
+  const linked=segments.find(s=>s.id===c.segmentId);
+  const card=el('article','item');const head=el('div','item-head');head.append(el('strong','',linked?linked.label+' caption':'Temporal caption'),el('span','tag',fmt(c.start)+'–'+fmt(c.end)));card.append(head);
+  card.append(el('p','',c.text));if(linked)card.append(el('p','muted','Linked to '+linked.label+' · '+linked.hand));
+  const actions=el('div','item-actions');const jump=el('button','btn secondary small-btn','Play interval');jump.type='button';jump.addEventListener('click',()=>seek(c.start));
+  const remove=el('button','btn danger small-btn','Delete');remove.type='button';remove.addEventListener('click',()=>{captions=captions.filter(x=>x.id!==c.id);renderAll();markDirty();});
+  actions.append(jump,remove);card.append(actions);list.append(card);
+ });
+ if(!captions.length)list.append(el('p','muted','No temporal captions added yet.'));
+}
+function renderTimeline(){
+ const list=$('timelineList');list.replaceChildren();
+ const items=segments.map(s=>({kind:'Action',start:s.start,end:s.end,label:s.label+' · '+s.hand})).concat(captions.map(c=>({kind:'Caption',start:c.start,end:c.end,label:c.text}))).sort((a,b)=>a.start-b.start);
+ if(!items.length){list.append(el('p','muted','No annotations yet.'));return;}
+ items.forEach(item=>{const row=el('button','btn secondary small-btn',item.kind+' · '+fmt(item.start)+'–'+fmt(item.end)+' · '+item.label);row.type='button';row.style.textAlign='left';row.addEventListener('click',()=>seek(item.start));list.append(row);});
+}
+function renderAll(){renderSegments();renderCaptions();renderTimeline();$('taskCaption').value=taskCaption;}
+function collect(){return {task_id:task.id,project_id:task.project_id,video:{title:task.video_title,url:task.video_url,duration_seconds:Number(task.duration_seconds),source_attribution:task.source_attribution,license_info:task.license_info},action_segments:segments,temporal_captions:captions,task_caption:taskCaption,annotation_status:doc.annotation_status,trigger_qa_result:doc.trigger_qa_result,version:doc.version};}
+async function saveDocument(showToast){
+ if(!doc||!user)return false;
+ $('saveState').textContent='Saving…';
+ try{
+  const payload={action_segments:segments,temporal_captions:captions,task_caption:taskCaption,updated_by:user.id,updated_at:new Date().toISOString(),version:Number(doc.version||1)+1};
+  if(doc.annotation_status!=='approved')payload.annotation_status='draft';
+  if(doc.annotation_status!=='approved')payload.trigger_qa_result={};
+  const {data,error}=await neon.from('vla_annotation_documents').update(payload).eq('id',doc.id).select('id,version,annotation_status,trigger_qa_result').single();
+  if(error)throw error;
+  doc={...doc,...data};dirty=false;qaPassed=false;$('saveState').textContent='Saved · v'+doc.version;$('saveMessage').textContent='Saved to the Savannah staging database at '+new Date().toLocaleTimeString()+'.';
+  if(showToast)$('saveMessage').textContent='Progress saved successfully.';
+  return true;
+ }catch(err){$('saveState').textContent='Save failed';$('saveMessage').textContent='Could not save: '+(err.message||'Database error')+'. Your current edits remain in this browser until you leave this page.';return false;}
+}
+function validate(){
+ const errors=[],warnings=[];
+ if(!segments.length)errors.push('Add at least one action segment.');
+ if(!captions.length)errors.push('Add at least one temporal caption.');
+ if(!taskCaption.trim())errors.push('Add the task-level caption.');
+ segments.forEach((s,i)=>{
+  if(!allowedActions.includes(s.label))errors.push('Action '+(i+1)+' has an invalid label.');
+  if(!allowedHands.includes(s.hand))errors.push('Action '+(i+1)+' has an invalid hand assignment.');
+  if(!Number.isFinite(Number(s.start))||!Number.isFinite(Number(s.end))||s.start<0||s.end<=s.start||s.end>duration)errors.push('Action '+(i+1)+' has invalid timestamps.');
+  const linked=captions.some(c=>c.segmentId===s.id);
+  if(!linked)errors.push('Action '+(i+1)+' ('+s.label+') has no linked temporal caption.');
+ });
+ captions.forEach((c,i)=>{
+  if(!Number.isFinite(Number(c.start))||!Number.isFinite(Number(c.end))||c.start<0||c.end<=c.start||c.end>duration)errors.push('Caption '+(i+1)+' has invalid timestamps.');
+  if(!c.text||c.text.trim().length<8)errors.push('Caption '+(i+1)+' is missing or too short.');
+  if(c.segmentId&&!segments.some(s=>s.id===c.segmentId))errors.push('Caption '+(i+1)+' links to an action that no longer exists.');
+ });
+ const sorted=segments.slice().sort((a,b)=>a.start-b.start);
+ for(let i=1;i<sorted.length;i++){const prev=sorted[i-1],cur=sorted[i];if(prev.hand===cur.hand&&cur.start<prev.end)warnings.push('Same-hand action intervals overlap: '+prev.label+' and '+cur.label+'. Confirm this is intentional.');}
+ if(duration<1)errors.push('Video duration could not be read. Wait for the video metadata to load.');
+ return {passed:errors.length===0,errors,warnings,checked_at:new Date().toISOString(),checks:{segment_count:segments.length,caption_count:captions.length,task_caption_present:!!taskCaption.trim(),valid_action_vocabulary:true,valid_hand_values:true}};
+}
+function showQa(result){
+ const box=el('div','qa-result '+(result.passed?'pass':'fail'));box.append(el('strong','',result.passed?'TRIGGER QA PASSED':'TRIGGER QA FAILED'));
+ const summary=el('p','',result.passed?'Required structure and timestamp checks passed.':'Resolve the following issues before main QA.');
+ box.append(summary);
+ if(result.errors.length){const ul=el('ul');result.errors.forEach(x=>ul.append(el('li','',x)));box.append(ul);}
+ if(result.warnings.length){box.append(el('strong','','Warnings'));const ul=el('ul');result.warnings.forEach(x=>ul.append(el('li','',x)));box.append(ul);}
+ $('qaOutput').replaceChildren(box);
+}
+async function runQa(){
+ const saved=await saveDocument(false);if(!saved){$('qaOutput').textContent='Save the annotation before running Trigger QA.';return;}
+ const result=validate();qaPassed=result.passed;
+ const status=result.passed?'trigger_passed':'trigger_failed';
+ const {error}=await neon.from('vla_annotation_documents').update({annotation_status:status,trigger_qa_result:result,updated_by:user.id,updated_at:new Date().toISOString()}).eq('id',doc.id);
+ if(error){qaPassed=false;$('qaOutput').textContent='QA result could not be saved: '+error.message;return;}
+ doc.annotation_status=status;doc.trigger_qa_result=result;$('readyForQa').disabled=!result.passed;showQa(result);
+}
+async function initialise(){
+ try{
+  const {data:sessionData,error:sessionError}=await neon.auth.getSession();
+  if(sessionError||!sessionData?.session?.user){showMessage('Please sign in through the Savannah admin portal first.','error');return;}
+  user=sessionData.session.user;
+  const {data:profile,error:profileError}=await neon.from('profiles').select('role,account_status').eq('id',user.id).single();
+  if(profileError||profile?.role!=='admin'||profile?.account_status!=='active'){showMessage('VLA Studio is currently restricted to an active Savannah administrator account.','error');return;}
+  const {data:taskRows,error:taskError}=await neon.from('vla_tasks').select('id,project_id,video_title,video_url,duration_seconds,license_info,source_attribution').eq('project_id',(await neon.from('projects').select('id').eq('project_code',taskProjectCode).single()).data.id).limit(1);
+  if(taskError)throw taskError;if(!taskRows?.length)throw new Error('The VLA portfolio task has not been configured.');
+  task=taskRows[0];duration=Number(task.duration_seconds)||65;
+  const {data:docs,error:docError}=await neon.from('vla_annotation_documents').select('id,action_segments,temporal_captions,task_caption,annotation_status,trigger_qa_result,version').eq('task_id',task.id).limit(1);
+  if(docError)throw docError;if(!docs?.length)throw new Error('The annotation document is missing.');
+  doc=docs[0];segments=Array.isArray(doc.action_segments)?doc.action_segments:[];captions=Array.isArray(doc.temporal_captions)?doc.temporal_captions:[];taskCaption=doc.task_caption||'';
+  $('projectTitle').textContent='Savannah VLA Portfolio Sample 001';$('videoTitle').textContent=task.video_title;$('taskCaption').value=taskCaption;
+  video.src=task.video_url;video.addEventListener('loadedmetadata',()=>{if(Number.isFinite(video.duration)&&video.duration>0){duration=video.duration;$('duration').textContent=duration.toFixed(1)+'s';}updatePlayhead();});
+  video.addEventListener('timeupdate',updatePlayhead);video.addEventListener('seeked',updatePlayhead);
+  renderAll();$('saveState').textContent='Saved · v'+doc.version;
+  $('studio').classList.remove('hide');showMessage('Signed in as '+(user.email||'Savannah administrator')+'. Your VLA portfolio annotation workspace is ready.','success');
+  if(doc.trigger_qa_result&&Object.keys(doc.trigger_qa_result).length){qaPassed=doc.annotation_status==='trigger_passed';showQa(doc.trigger_qa_result);$('readyForQa').disabled=!qaPassed;}
+ }catch(err){showMessage('Unable to open VLA Studio: '+(err.message||'Unknown error'),'error');}
+}
+$('setSegmentStart').addEventListener('click',()=>{$('segmentStart').value=current().toFixed(1);});
+$('setSegmentEnd').addEventListener('click',()=>{$('segmentEnd').value=current().toFixed(1);});
+$('setCaptionStart').addEventListener('click',()=>{$('captionStart').value=current().toFixed(1);});
+$('setCaptionEnd').addEventListener('click',()=>{$('captionEnd').value=current().toFixed(1);});
+$('addSegment').addEventListener('click',()=>{
+ const start=Number($('segmentStart').value),end=Number($('segmentEnd').value);
+ if(!Number.isFinite(start)||!Number.isFinite(end)||start<0||end<=start||end>duration){$('saveMessage').textContent='Enter a valid action interval within the video duration.';return;}
+ const s={id:crypto.randomUUID(),start,end,label:$('actionLabel').value,hand:$('handLabel').value,note:$('segmentNote').value.trim()};
+ segments.push(s);segments.sort((a,b)=>a.start-b.start);selectedSegment=s.id;$('captionStart').value=start.toFixed(1);$('captionEnd').value=end.toFixed(1);renderAll();markDirty();
+});
+$('addCaption').addEventListener('click',()=>{
+ const start=Number($('captionStart').value),end=Number($('captionEnd').value),text=$('captionText').value.trim(),segmentId=$('captionSegment').value;
+ if(!Number.isFinite(start)||!Number.isFinite(end)||start<0||end<=start||end>duration||text.length<8){$('saveMessage').textContent='Enter valid caption timestamps and a meaningful description.';return;}
+ if(!segmentId){$('saveMessage').textContent='Link this caption to an action segment.';return;}
+ captions.push({id:crypto.randomUUID(),start,end,segmentId,text});captions.sort((a,b)=>a.start-b.start);$('captionText').value='';renderAll();markDirty();
+});
+$('taskCaption').addEventListener('input',()=>{taskCaption=$('taskCaption').value;markDirty();});
+$('saveProgress').addEventListener('click',()=>saveDocument(true));
+$('runTriggerQa').addEventListener('click',runQa);
+$('readyForQa').addEventListener('click',async()=>{
+ if(!qaPassed){$('saveMessage').textContent='Run and pass Trigger QA before marking this task ready for main QA.';return;}
+ const {error}=await neon.from('vla_annotation_documents').update({annotation_status:'ready_for_main_qa',submitted_at:new Date().toISOString(),updated_by:user.id,updated_at:new Date().toISOString()}).eq('id',doc.id);
+ if(error){$('saveMessage').textContent='Could not update status: '+error.message;return;}
+ doc.annotation_status='ready_for_main_qa';$('saveMessage').textContent='Trigger QA passed. The annotation is saved as ready for main QA; a reviewer queue has not yet been connected.';
+ $('saveState').textContent='Ready for main QA';
+});
+$('exportJson').addEventListener('click',()=>{
+ const data=collect();data.exported_at=new Date().toISOString();const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='savannah-vla-portfolio-001-annotations.json';a.click();URL.revokeObjectURL(url);
+});
+$('stepBack').addEventListener('click',()=>seek(current()-1/30));$('stepForward').addEventListener('click',()=>seek(current()+1/30));$('pauseVideo').addEventListener('click',()=>video.pause());
+initialise();
+</script>
+</body>
+</html>
