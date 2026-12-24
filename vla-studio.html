@@ -34,45 +34,32 @@ header{background:var(--green);color:#fff;padding:13px 0}.wrap{width:min(1440px,
     </section>
     <section class="panel">
       <div class="section">
-        <h2>1. Action segmentation</h2>
-        <p class="muted">Create an interval for each observable hand action. Use the video playhead to set start and end times.</p>
+        <h2>Record an action</h2>
+        <p class="muted">Watch the video. For each action, set its start and end, choose the action and hand, then describe what you see. Savannah creates the matching temporal caption automatically.</p>
         <div class="form-grid">
           <div><label for="segmentStart">Start time (seconds)</label><input id="segmentStart" type="number" min="0" step="0.1" value="0"></div>
           <div><label for="segmentEnd">End time (seconds)</label><input id="segmentEnd" type="number" min="0" step="0.1" value="1"></div>
         </div>
-        <div class="controls"><button class="btn secondary small-btn" id="setSegmentStart" type="button">Use playhead as start</button><button class="btn secondary small-btn" id="setSegmentEnd" type="button">Use playhead as end</button></div>
+        <div class="controls"><button class="btn secondary small-btn" id="setSegmentStart" type="button">Set start to current video time</button><button class="btn secondary small-btn" id="setSegmentEnd" type="button">Set end to current video time</button></div>
         <div class="form-grid">
-          <div><label for="actionLabel">Action label</label><select id="actionLabel"><option>Reach</option><option>Grasp</option><option>Manipulate</option><option>Release</option></select></div>
-          <div><label for="handLabel">Hand</label><select id="handLabel"><option value="right">Right hand</option><option value="left">Left hand</option><option value="both">Both hands</option></select></div>
+          <div><label for="actionLabel">What is the hand doing?</label><select id="actionLabel"><option>Reach</option><option>Grasp</option><option>Manipulate</option><option>Release</option></select></div>
+          <div><label for="handLabel">Which hand?</label><select id="handLabel"><option value="right">Right hand</option><option value="left">Left hand</option><option value="both">Both hands</option></select></div>
         </div>
-        <label for="segmentNote">Optional action note</label><input id="segmentNote" maxlength="300" placeholder="Brief observable detail, if needed">
-        <div class="controls"><button class="btn dark" id="addSegment" type="button">Add action segment</button></div>
+        <label for="captionText">What happens during this action?</label><textarea id="captionText" maxlength="1200" placeholder="Example: The right hand reaches toward the black shirt."></textarea>
+        <div class="controls"><button class="btn dark" id="addSegment" type="button">Add this action</button></div>
         <div id="segmentsList" class="list"></div>
       </div>
       <div class="section">
-        <h2>2. Temporal captions</h2>
-        <p class="muted">Describe what happens during a video interval. Link each caption to the action segment it describes.</p>
-        <div class="form-grid">
-          <div><label for="captionStart">Start time (seconds)</label><input id="captionStart" type="number" min="0" step="0.1" value="0"></div>
-          <div><label for="captionEnd">End time (seconds)</label><input id="captionEnd" type="number" min="0" step="0.1" value="1"></div>
-        </div>
-        <div class="controls"><button class="btn secondary small-btn" id="setCaptionStart" type="button">Use playhead as start</button><button class="btn secondary small-btn" id="setCaptionEnd" type="button">Use playhead as end</button></div>
-        <label for="captionSegment">Link to action segment</label><select id="captionSegment"><option value="">Choose an action segment</option></select>
-        <label for="captionText">Caption</label><textarea id="captionText" maxlength="1200" placeholder="Describe only what is visible in this interval. Avoid assumptions about intent."></textarea>
-        <div class="controls"><button class="btn dark" id="addCaption" type="button">Add temporal caption</button></div>
-        <div id="captionsList" class="list"></div>
-      </div>
-      <div class="section">
-        <h2>3. Task-level caption</h2>
+        <h2>Final activity description</h2>
         <p class="muted">Summarize the complete activity and its observable outcome.</p>
         <textarea id="taskCaption" maxlength="2000" placeholder="Describe the overall activity and its completed outcome."></textarea>
       </div>
       <div class="section">
-        <h2>4. Trigger QA</h2>
-        <p class="muted">Automated checks validate timestamps, labels, hand assignments, caption links and required task-level description. This does not replace independent human QA.</p>
-        <div class="controls"><button class="btn secondary" id="runTriggerQa" type="button">Run Trigger QA</button><button class="btn" id="saveProgress" type="button">Save progress</button></div>
+        <h2>Check and save your work</h2>
+        <p class="muted">Savannah checks that your action times, labels and descriptions are complete. This is an automated check, not the final human review.</p>
+        <div class="controls"><button class="btn secondary" id="runTriggerQa" type="button">Check my work</button><button class="btn" id="saveProgress" type="button">Save progress</button></div>
         <div id="qaOutput"></div>
-        <div class="controls"><button class="btn dark" id="readyForQa" type="button" disabled>Save as ready for main QA</button></div>
+        <div class="controls"><button class="btn dark" id="readyForQa" type="button" disabled>Submit for main QA</button></div>
         <p class="muted">Main QA reviewer assignment and approval will be connected as a separate workflow. This button records the Trigger QA pass; it does not claim a human review has happened.</p>
       </div>
       <div class="footer-note" id="saveMessage">Your work is stored in the Savannah staging database when a save completes.</div>
@@ -127,11 +114,11 @@ function renderCaptions(){
 }
 function renderTimeline(){
  const list=$('timelineList');list.replaceChildren();
- const items=segments.map(s=>({kind:'Action',start:s.start,end:s.end,label:s.label+' · '+s.hand})).concat(captions.map(c=>({kind:'Caption',start:c.start,end:c.end,label:c.text}))).sort((a,b)=>a.start-b.start);
+ const items=segments.map(s=>{const caption=captions.find(c=>c.segmentId===s.id);return {kind:'Action',start:s.start,end:s.end,label:s.label+' · '+s.hand+(caption?' · '+caption.text:'')};}).sort((a,b)=>a.start-b.start);
  if(!items.length){list.append(el('p','muted','No annotations yet.'));return;}
  items.forEach(item=>{const row=el('button','btn secondary small-btn',item.kind+' · '+fmt(item.start)+'–'+fmt(item.end)+' · '+item.label);row.type='button';row.style.textAlign='left';row.addEventListener('click',()=>seek(item.start));list.append(row);});
 }
-function renderAll(){renderSegments();renderCaptions();renderTimeline();$('taskCaption').value=taskCaption;}
+function renderAll(){renderSegments();renderTimeline();$('taskCaption').value=taskCaption;}
 function collect(){return {task_id:task.id,project_id:task.project_id,video:{title:task.video_title,url:task.video_url,duration_seconds:Number(task.duration_seconds),source_attribution:task.source_attribution,license_info:task.license_info},action_segments:segments,temporal_captions:captions,task_caption:taskCaption,annotation_status:doc.annotation_status,trigger_qa_result:doc.trigger_qa_result,version:doc.version};}
 async function saveDocument(showToast){
  if(!doc||!user)return false;
@@ -208,20 +195,15 @@ async function initialise(){
 }
 $('setSegmentStart').addEventListener('click',()=>{$('segmentStart').value=current().toFixed(1);});
 $('setSegmentEnd').addEventListener('click',()=>{$('segmentEnd').value=current().toFixed(1);});
-$('setCaptionStart').addEventListener('click',()=>{$('captionStart').value=current().toFixed(1);});
-$('setCaptionEnd').addEventListener('click',()=>{$('captionEnd').value=current().toFixed(1);});
 $('addSegment').addEventListener('click',()=>{
- const start=Number($('segmentStart').value),end=Number($('segmentEnd').value);
- if(!Number.isFinite(start)||!Number.isFinite(end)||start<0||end<=start||end>duration){$('saveMessage').textContent='Enter a valid action interval within the video duration.';return;}
- const s={id:crypto.randomUUID(),start,end,label:$('actionLabel').value,hand:$('handLabel').value,note:$('segmentNote').value.trim()};
- segments.push(s);segments.sort((a,b)=>a.start-b.start);selectedSegment=s.id;$('captionStart').value=start.toFixed(1);$('captionEnd').value=end.toFixed(1);renderAll();markDirty();
+ const start=Number($('segmentStart').value),end=Number($('segmentEnd').value),text=$('captionText').value.trim();
+ if(!Number.isFinite(start)||!Number.isFinite(end)||start<0||end<=start||end>duration){$('saveMessage').textContent='Enter a valid start and end time within the video.';return;}
+ if(text.length<8){$('saveMessage').textContent='Add a short description of what happens during this action.';return;}
+ const s={id:crypto.randomUUID(),start,end,label:$('actionLabel').value,hand:$('handLabel').value,note:''};
+ segments.push(s);segments.sort((a,b)=>a.start-b.start);captions.push({id:crypto.randomUUID(),start,end,segmentId:s.id,text});captions.sort((a,b)=>a.start-b.start);
+ selectedSegment=s.id;$('captionText').value='';$('segmentStart').value=end.toFixed(1);$('segmentEnd').value=Math.min(duration,end+1).toFixed(1);renderAll();markDirty();
 });
-$('addCaption').addEventListener('click',()=>{
- const start=Number($('captionStart').value),end=Number($('captionEnd').value),text=$('captionText').value.trim(),segmentId=$('captionSegment').value;
- if(!Number.isFinite(start)||!Number.isFinite(end)||start<0||end<=start||end>duration||text.length<8){$('saveMessage').textContent='Enter valid caption timestamps and a meaningful description.';return;}
- if(!segmentId){$('saveMessage').textContent='Link this caption to an action segment.';return;}
- captions.push({id:crypto.randomUUID(),start,end,segmentId,text});captions.sort((a,b)=>a.start-b.start);$('captionText').value='';renderAll();markDirty();
-});
+
 $('taskCaption').addEventListener('input',()=>{taskCaption=$('taskCaption').value;markDirty();});
 $('saveProgress').addEventListener('click',()=>saveDocument(true));
 $('runTriggerQa').addEventListener('click',runQa);
