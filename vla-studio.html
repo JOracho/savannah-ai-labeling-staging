@@ -47,7 +47,7 @@ header{background:var(--green);color:#fff;padding:13px 0}.wrap{width:min(1440px,
         </div>
         <div class="controls"><button class="btn secondary small-btn" id="setSegmentStart" type="button">Set start to current video time</button><button class="btn secondary small-btn" id="setSegmentEnd" type="button">Set end to current video time</button></div>
         <div class="form-grid">
-          <div><label for="actionLabel">What is the hand doing?</label><select id="actionLabel"><option>Reach</option><option>Grasp</option><option>Manipulate</option><option>Release</option></select></div>
+          <div><label for="actionLabel">What is the hand doing?</label><select id="actionLabel"><option>Reach</option><option>Grasp</option><option>Lift</option><option>Manipulate</option><option>Release</option></select></div>
           <div><label for="handLabel">Which hand?</label><select id="handLabel"><option value="right">Right hand</option><option value="left">Left hand</option><option value="both">Both hands</option></select></div>
         </div>
         <label for="captionText">What happens during this action?</label><textarea id="captionText" maxlength="1200" placeholder="Example: The right hand reaches toward the black shirt."></textarea>
@@ -78,7 +78,7 @@ const DATA_URL='https://ep-proud-frost-b9l8tcnp.apirest.c-7.eu-central-1.aws.neo
 const neon=createClient({auth:{adapter:SupabaseAuthAdapter(),url:AUTH_URL},dataApi:{url:DATA_URL}});
 const $=id=>document.getElementById(id);
 const taskProjectCode='SAV-VLA-PORTFOLIO-001';
-const allowedActions=['Reach','Grasp','Manipulate','Release'];
+const allowedActions=['Reach','Grasp','Lift','Manipulate','Release'];
 const allowedHands=['left','right','both'];
 let user=null,task=null,doc=null,segments=[],captions=[],taskCaption='',duration=65,qaPassed=false,saveTimer=null,dirty=false;
 const video=$('video');
