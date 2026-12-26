@@ -193,13 +193,32 @@ async function initialise(){
 }
 $('setSegmentStart').addEventListener('click',()=>{$('segmentStart').value=current().toFixed(1);});
 $('setSegmentEnd').addEventListener('click',()=>{$('segmentEnd').value=current().toFixed(1);});
-$('addSegment').addEventListener('click',()=>{
- const start=Number($('segmentStart').value),end=Number($('segmentEnd').value),text=$('captionText').value.trim();
- if(!Number.isFinite(start)||!Number.isFinite(end)||start<0||end<=start||end>duration){$('saveMessage').textContent='Enter a valid start and end time within the video.';return;}
- if(text.length<8){$('saveMessage').textContent='Add a short description of what happens during this action.';return;}
- const s={id:crypto.randomUUID(),start,end,label:$('actionLabel').value,hand:$('handLabel').value,note:''};
- segments.push(s);segments.sort((a,b)=>a.start-b.start);captions.push({id:crypto.randomUUID(),start,end,segmentId:s.id,text});captions.sort((a,b)=>a.start-b.start);
- selectedSegment=s.id;$('captionText').value='';$('segmentStart').value=end.toFixed(1);$('segmentEnd').value=Math.min(duration,end+1).toFixed(1);renderAll();markDirty();
+function makeId(){
+ if(globalThis.crypto&&typeof globalThis.crypto.randomUUID==='function')return globalThis.crypto.randomUUID();
+ return 'vla-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12);
+}
+$('addSegment').addEventListener('click',(event)=>{
+ event.preventDefault();
+ try{
+  const start=Number($('segmentStart').value),end=Number($('segmentEnd').value),text=$('captionText').value.trim();
+  if(!Number.isFinite(start)||!Number.isFinite(end)||start<0||end<=start||end>duration){$('saveMessage').textContent='Enter a valid start and end time within the video.';return;}
+  if(text.length<8){$('saveMessage').textContent='Add a short description of what happens during this action (at least 8 characters).';return;}
+  const s={id:makeId(),start,end,label:$('actionLabel').value,hand:$('handLabel').value,note:text};
+  const caption={id:makeId(),start,end,segmentId:s.id,text};
+  segments.push(s);captions.push(caption);
+  segments.sort((a,b)=>a.start-b.start);captions.sort((a,b)=>a.start-b.start);
+  selectedSegment=s.id;
+  $('captionText').value='';
+  $('segmentStart').value=end.toFixed(1);
+  $('segmentEnd').value=Math.min(duration,end+1).toFixed(1);
+  renderAll();
+  markDirty();
+  $('saveMessage').textContent='Action added to the timeline. Savannah is saving it automatically.';
+  $('segmentsList').scrollIntoView({behavior:'smooth',block:'nearest'});
+ }catch(err){
+  $('saveMessage').textContent='Could not add this action: '+(err&&err.message?err.message:'Unexpected error')+'. Your existing annotations have not been cleared.';
+  console.error('Savannah add action error:',err);
+ }
 });
 
 $('taskCaption').addEventListener('input',()=>{taskCaption=$('taskCaption').value;markDirty();});
