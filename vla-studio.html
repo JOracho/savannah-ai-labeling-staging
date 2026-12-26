@@ -42,8 +42,8 @@ header{background:var(--green);color:#fff;padding:13px 0}.wrap{width:min(1440px,
         <h2>Record the next action</h2>
         <p class="muted">The blank annotation box stays below your saved actions. Set the next start and end, choose the action and hand, then describe what you see. Savannah creates the matching temporal caption automatically.</p>
         <div class="form-grid">
-          <div><label for="segmentStart">Start time (seconds)</label><input id="segmentStart" type="number" min="0" step="0.1" value="0"></div>
-          <div><label for="segmentEnd">End time (seconds)</label><input id="segmentEnd" type="number" min="0" step="0.1" value="1"></div>
+          <div><label for="segmentStart">Start time (seconds)</label><input id="segmentStart" type="number" min="0" step="0.01" value="0"></div>
+          <div><label for="segmentEnd">End time (seconds)</label><input id="segmentEnd" type="number" min="0" step="0.01" value="1"></div>
         </div>
         <div class="controls"><button class="btn secondary small-btn" id="setSegmentStart" type="button">Set start to current video time</button><button class="btn secondary small-btn" id="setSegmentEnd" type="button">Set end to current video time</button></div>
         <div class="form-grid">
@@ -83,7 +83,7 @@ const allowedHands=['left','right','both'];
 let user=null,task=null,doc=null,segments=[],captions=[],taskCaption='',duration=65,qaPassed=false,saveTimer=null,dirty=false;
 const video=$('video');
 function showMessage(text,type){$('pageMessage').textContent=text;$('pageMessage').className='notice'+(type?' '+type:'');}
-function fmt(sec){sec=Math.max(0,Number(sec)||0);const m=Math.floor(sec/60),s=(sec%60).toFixed(1).padStart(4,'0');return String(m).padStart(2,'0')+':'+s;}
+function fmt(sec){sec=Math.max(0,Number(sec)||0);const m=Math.floor(sec/60),s=(sec%60).toFixed(2).padStart(5,'0');return String(m).padStart(2,'0')+':'+s;}
 function current(){return Number(video.currentTime)||0;}
 function markDirty(){dirty=true;qaPassed=false;$('readyForQa').disabled=true;$('qaOutput').replaceChildren();$('saveState').textContent='Unsaved changes';$('saveMessage').textContent='Changes will be saved automatically.';if(saveTimer)clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveDocument(false),1400);}
 function updatePlayhead(){$('playhead').textContent=fmt(current());}
@@ -195,8 +195,8 @@ async function initialise(){
   if(doc.trigger_qa_result&&Object.keys(doc.trigger_qa_result).length){qaPassed=doc.annotation_status==='trigger_passed';showQa(doc.trigger_qa_result);$('readyForQa').disabled=!qaPassed;}
  }catch(err){showMessage('Unable to open VLA Studio: '+(err.message||'Unknown error'),'error');}
 }
-$('setSegmentStart').addEventListener('click',()=>{$('segmentStart').value=current().toFixed(1);});
-$('setSegmentEnd').addEventListener('click',()=>{$('segmentEnd').value=current().toFixed(1);});
+$('setSegmentStart').addEventListener('click',()=>{$('segmentStart').value=current().toFixed(2);});
+$('setSegmentEnd').addEventListener('click',()=>{$('segmentEnd').value=current().toFixed(2);});
 function makeId(){
  if(globalThis.crypto&&typeof globalThis.crypto.randomUUID==='function')return globalThis.crypto.randomUUID();
  return 'vla-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12);
@@ -214,8 +214,8 @@ $('addSegment').addEventListener('click',(event)=>{
   selectedSegment=s.id;
   // Prepare a clean editor for the next action while keeping the saved card available below.
   $('captionText').value='';
-  $('segmentStart').value=end.toFixed(1);
-  $('segmentEnd').value=Math.min(duration,Math.max(end+1,end+0.1)).toFixed(1);
+  $('segmentStart').value=end.toFixed(2);
+  $('segmentEnd').value=Math.min(duration,Math.max(end+1,end+0.01)).toFixed(2);
   $('actionLabel').value='Reach';
   $('handLabel').value='right';
   renderAll();
