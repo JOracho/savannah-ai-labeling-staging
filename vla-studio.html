@@ -208,12 +208,16 @@ $('addSegment').addEventListener('click',(event)=>{
   segments.push(s);captions.push(caption);
   segments.sort((a,b)=>a.start-b.start);captions.sort((a,b)=>a.start-b.start);
   selectedSegment=s.id;
+  // Prepare a clean editor for the next action while keeping the saved card available below.
   $('captionText').value='';
   $('segmentStart').value=end.toFixed(1);
-  $('segmentEnd').value=Math.min(duration,end+1).toFixed(1);
+  $('segmentEnd').value=Math.min(duration,Math.max(end+1,end+0.1)).toFixed(1);
+  $('actionLabel').value='Reach';
+  $('handLabel').value='right';
   renderAll();
   markDirty();
-  $('saveMessage').textContent='Action added to the timeline. Savannah is saving it automatically.';
+  $('saveMessage').textContent='Action added. The saved interval is available below; the form is ready for your next action.';
+  $('captionText').focus();
   $('segmentsList').scrollIntoView({behavior:'smooth',block:'nearest'});
  }catch(err){
   $('saveMessage').textContent='Could not add this action: '+(err&&err.message?err.message:'Unexpected error')+'. Your existing annotations have not been cleared.';
