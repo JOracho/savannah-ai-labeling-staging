@@ -73,6 +73,7 @@ header{background:var(--green);color:#fff;padding:13px 0}.wrap{width:min(1440px,
 </main>
 <script type="module">
 import { createClient, SupabaseAuthAdapter } from 'https://esm.sh/@neondatabase/neon-js@0.9.0-beta';
+import { mountShiftTracker } from './shift-tracker.js';
 const AUTH_URL='https://ep-proud-frost-b9l8tcnp.neonauth.c-7.eu-central-1.aws.neon.tech/savannah_staging/auth';
 const DATA_URL='https://ep-proud-frost-b9l8tcnp.apirest.c-7.eu-central-1.aws.neon.tech/savannah_staging/rest/v1';
 const neon=createClient({auth:{adapter:SupabaseAuthAdapter(),url:AUTH_URL},dataApi:{url:DATA_URL}});
@@ -238,6 +239,7 @@ async function initialise(){
   user=sessionData.session.user;
   const {data:profile,error:profileError}=await neon.from('profiles').select('role,account_status').eq('id',user.id).single();
   if(profileError||profile?.role!=='admin'||profile?.account_status!=='active'){showMessage('VLA Studio is currently restricted to an active Savannah administrator account.','error');return;}
+  await mountShiftTracker({db:neon,user,role:profile.role});
   const {data:taskRows,error:taskError}=await neon.from('vla_tasks').select('id,project_id,video_title,video_url,duration_seconds,license_info,source_attribution').eq('project_id',(await neon.from('projects').select('id').eq('project_code',taskProjectCode).single()).data.id).limit(1);
   if(taskError)throw taskError;if(!taskRows?.length)throw new Error('The VLA portfolio task has not been configured.');
   task=taskRows[0];duration=Number(task.duration_seconds)||65;
