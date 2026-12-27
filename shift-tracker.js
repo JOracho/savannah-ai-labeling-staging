@@ -1,4 +1,4 @@
-export async function mountShiftTracker({db,user,role,anchorId='pageMessage'}) {
+export async function mountShiftTracker({db,user,role,anchorId='pageMessage',onStatusChange=()=>{}}) {
   const anchor=document.getElementById(anchorId);
   if(!anchor||!db||!user?.id)return;
   const host=document.createElement('section');
@@ -22,6 +22,7 @@ export async function mountShiftTracker({db,user,role,anchorId='pageMessage'}) {
   const setBusy=value=>{busy=value;[start,pause,resume,end].forEach(b=>b.disabled=value);};
   function render(){
     [start,pause,resume,end].forEach(b=>b.hidden=true);
+    onStatusChange(session?.status||null);
     if(!session){detail.textContent='No active shift. Start when you are ready to work.';start.hidden=false;return;}
     const status=session.status==='working'?'Working':session.status==='on_break'?'On break':'Shift ended';
     detail.textContent=status+' · Shift '+fmt(elapsed())+' · Breaks '+fmt(breaks())+(session.status==='ended'?' · Ended '+new Date(session.ended_at).toLocaleTimeString():'');
