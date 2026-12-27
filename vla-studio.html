@@ -199,7 +199,7 @@ async function checkForAnotherTask(){
    if(docError)throw docError;
    const existing=docs&&docs[0];
    const available=!existing || (['draft','trigger_failed','rework'].includes(existing.annotation_status)&&(!existing.assigned_annotator_id||existing.assigned_annotator_id===user.id));
-   if(available){button.dataset.taskId=candidate.id;button.classList.remove('hide');button.disabled=false;$('saveMessage').textContent='This task is submitted. Another VLA task is available when you are ready.';return;}
+   if(available){button.dataset.taskId=candidate.id;button.classList.remove('hide');button.disabled=shiftStatus!=='working';$('saveMessage').textContent='This task is submitted. Another VLA task is available when you are ready.';return;}
   }
   $('saveMessage').textContent='This task is submitted and read-only. No more tasks are available in the Studio at the moment.';
  }catch(err){$('saveMessage').textContent='Could not check the task queue: '+(err.message||'Unknown error');}
