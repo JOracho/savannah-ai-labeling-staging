@@ -2,31 +2,31 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Savannah VLA reviewer workspace">
+<meta name="description" content="Savannah VLA quality assurance workspace">
 <title>VLA QA Studio | Savannah AI Labeling</title>
 <style>
 :root{--green:#183d2b;--green2:#28563d;--gold:#c6a46a;--ivory:#f7f5ef;--ink:#1e2922;--muted:#68736b;--line:#e5e1d7;--red:#9c3528;--blue:#2563eb}
-*{box-sizing:border-box}body{margin:0;background:var(--ivory);color:var(--ink);font:15px/1.5 Arial,sans-serif}header,.hero{background:var(--green);color:#fff}header{padding:13px 0}.wrap{width:min(1400px,96%);margin:auto}.nav{display:flex;justify-content:space-between;align-items:center;gap:12px}.nav a{color:#fff;text-decoration:none}.brand{font-weight:800;letter-spacing:.5px}.hero{padding:22px 0 25px}.eyebrow{color:var(--gold);font-size:11px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase}.hero h1{font: bold clamp(27px,4vw,38px)/1.1 Georgia,serif;margin:7px 0}.hero p{margin:5px 0;color:#e1e9e1}.main{padding:20px 0 60px}.notice{padding:11px 13px;border-radius:6px;background:#f0eee7;border:1px solid var(--line);margin:12px 0;font-size:13px}.notice.error{background:#fff0ed;color:var(--red);border-color:#f0c7bf}.notice.success{background:#edf6ed;color:#245a32;border-color:#cce2cc}.layout{display:grid;grid-template-columns:330px minmax(0,1fr);gap:16px;align-items:start}.panel{background:#fff;border:1px solid var(--line);border-radius:9px;padding:16px;box-shadow:0 5px 20px #183d2b0a}.panel h2,.panel h3{margin:0 0 10px;color:var(--green)}.panel h2{font: bold 22px Georgia,serif}.panel h3{font-size:16px}.muted{color:var(--muted);font-size:13px}.queue{display:grid;gap:8px;margin-top:12px}.queue button{width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:6px;padding:11px;cursor:pointer;color:var(--ink)}.queue button.active{border-color:var(--gold);box-shadow:0 0 0 2px #c6a46a22}.queue small{display:block;color:var(--muted);margin-top:4px}.tag{display:inline-block;border-radius:20px;padding:3px 8px;background:#f0eee7;font-size:11px;color:#455449}.video{background:#111;border-radius:7px;overflow:hidden}.video video{display:block;width:100%;max-height:55vh;background:#111}.meta{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;margin:8px 0 12px}.segment{border:1px solid var(--line);border-radius:6px;padding:11px;margin:9px 0}.segment-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.segment p{font-size:13px;margin:7px 0}.segment textarea,textarea{width:100%;border:1px solid #d4d8d0;border-radius:5px;padding:9px;font:inherit;min-height:66px;resize:vertical}.btn{border:1px solid var(--gold);border-radius:5px;padding:9px 13px;background:var(--gold);color:#17291d;font-weight:700;cursor:pointer}.btn.secondary{background:#fff;color:var(--green)}.btn.approve{background:#1e6b3a;border-color:#1e6b3a;color:#fff}.btn.reject{background:#fff;color:var(--red);border-color:#e6b9b1}.btn:disabled{opacity:.5;cursor:not-allowed}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.section{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}.hide{display:none!important}@media(max-width:900px){.layout{grid-template-columns:1fr}}
+*{box-sizing:border-box}body{margin:0;background:var(--ivory);color:var(--ink);font:15px/1.5 Arial,sans-serif}header,.hero{background:var(--green);color:#fff}header{padding:13px 0}.wrap{width:min(1400px,96%);margin:auto}.nav{display:flex;justify-content:space-between;align-items:center;gap:12px}.nav a{color:#fff;text-decoration:none}.brand{font-weight:800;letter-spacing:.5px}.hero{padding:22px 0 25px}.eyebrow{color:var(--gold);font-size:11px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase}.hero h1{font: bold clamp(27px,4vw,38px)/1.1 Georgia,serif;margin:7px 0}.hero p{margin:5px 0;color:#e1e9e1}.main{padding:20px 0 60px}.notice{padding:11px 13px;border-radius:6px;background:#f0eee7;border:1px solid var(--line);margin:12px 0;font-size:13px}.notice.error{background:#fff0ed;color:var(--red);border-color:#f0c7bf}.notice.success{background:#edf6ed;color:#245a32;border-color:#cce2cc}.layout{display:grid;grid-template-columns:330px minmax(0,1fr);gap:16px;align-items:start}.panel{background:#fff;border:1px solid var(--line);border-radius:9px;padding:16px;box-shadow:0 5px 20px #183d2b0a}.panel h2,.panel h3{margin:0 0 10px;color:var(--green)}.panel h2{font: bold 22px Georgia,serif}.panel h3{font-size:16px}.muted{color:var(--muted);font-size:13px}.queue{display:grid;gap:8px;margin-top:12px}.queue button{width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:6px;padding:11px;cursor:pointer;color:var(--ink)}.queue button.active{border-color:var(--gold);box-shadow:0 0 0 2px #c6a46a22}.queue small{display:block;color:var(--muted);margin-top:4px}.tag{display:inline-block;border-radius:20px;padding:3px 8px;background:#f0eee7;font-size:11px;color:#455449}.qa-media-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(280px,.85fr);gap:14px;align-items:start}.video{background:#111;border-radius:7px;overflow:hidden}.video video{display:block;width:100%;max-height:62vh;background:#111}.caption-panel{border:1px solid var(--line);border-radius:7px;background:#fbfaf7;padding:14px;min-height:180px;max-height:62vh;overflow:auto}.caption-panel h3{margin:0 0 9px;color:var(--green);font-size:16px}.caption-main{white-space:pre-wrap;font-size:14px;line-height:1.6}.caption-item{padding:9px 0;border-top:1px solid var(--line)}.caption-item:first-of-type{border-top:0}.caption-time{font-size:11px;color:var(--muted);font-weight:700}.caption-item p{margin:4px 0 0;font-size:13px}.meta{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;margin:8px 0 12px}.segment{border:1px solid var(--line);border-radius:6px;padding:11px;margin:9px 0}.segment-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.segment p{font-size:13px;margin:7px 0}.segment textarea,textarea{width:100%;border:1px solid #d4d8d0;border-radius:5px;padding:9px;font:inherit;min-height:66px;resize:vertical}.btn{border:1px solid var(--gold);border-radius:5px;padding:9px 13px;background:var(--gold);color:#17291d;font-weight:700;cursor:pointer}.btn.secondary{background:#fff;color:var(--green)}.btn.approve{background:#1e6b3a;border-color:#1e6b3a;color:#fff}.btn.reject{background:#fff;color:var(--red);border-color:#e6b9b1}.btn:disabled{opacity:.5;cursor:not-allowed}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.section{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}.hide{display:none!important}@media(max-width:900px){.layout{grid-template-columns:1fr}.qa-media-grid{grid-template-columns:1fr}.caption-panel{max-height:none}}
 </style>
 </head>
 <body>
 <header><div class="wrap nav"><div class="brand">SAVANNAH AI LABELING · VLA QA STUDIO</div><a href="client-portal.html?portal=admin">← Admin portal</a></div></header>
-<section class="hero"><div class="wrap"><div class="eyebrow">Independent review workspace</div><h1>VLA Quality Assurance</h1><p>Review submitted action segments, record specific corrections, and approve or return work to the annotator.</p></div></section>
+<section class="hero"><div class="wrap"><div class="eyebrow">Independent QA workspace</div><h1>VLA Quality Assurance</h1><p>Review submitted action segments, record specific corrections, and approve or return work to the annotator.</p></div></section>
 <main class="wrap main">
-<div id="message" class="notice">Checking your reviewer session…</div>
+<div id="message" class="notice">Checking your QA session…</div>
 <div id="workspace" class="layout hide">
- <aside class="panel"><h2>Review queue</h2><p class="muted">Submitted VLA annotations waiting for a human review.</p><div id="queue" class="queue"></div></aside>
+ <aside class="panel"><h2>QA queue</h2><p class="muted">Submitted VLA annotations waiting for QA.</p><div id="queue" class="queue"></div></aside>
  <section class="panel">
   <div class="meta"><div><strong id="taskTitle">Select a submission</strong><div class="muted" id="taskInfo"></div></div><span class="tag" id="statusTag">Waiting</span></div>
   <div id="reviewContent" class="hide">
-   <div class="video"><video id="video" controls preload="metadata" playsinline></video></div>
-   <div class="section"><h2>Action-by-action review</h2><p class="muted">Use Play interval to inspect each action in context. Add a correction note to any segment that needs work.</p><div id="segments"></div></div>
-   <div class="section"><h2>Overall reviewer feedback</h2><textarea id="summary" placeholder="Summarize the review. For rework, explain clearly what the annotator must correct."></textarea>
+   <div class="qa-media-grid"><div class="video"><video id="video" controls preload="metadata" playsinline></video></div><aside class="caption-panel"><h3>Task caption and temporal captions</h3><div id="captionContent"></div></aside></div>
+   <div class="section"><h2>Action-by-action QA</h2><p class="muted">Use the video and captions side by side. Play each interval to verify timing and action descriptions, then record corrections below.</p><div id="segments"></div></div>
+   <div class="section"><h2>Overall QA feedback</h2><textarea id="summary" placeholder="Summarize the review. For rework, explain clearly what the annotator must correct."></textarea>
     <div class="actions"><button id="approve" class="btn approve" type="button">Approve annotation</button><button id="rework" class="btn reject" type="button">Return for rework</button></div>
-    <p class="muted">Approval locks the submitted version. Rework returns the task to the annotator's editable workflow. Review decisions and feedback are recorded in the QA history.</p>
+    <p class="muted">Approval locks the submitted version. Rework returns the task to the annotator's editable workflow. QA decisions and feedback are recorded in the QA history.</p>
    </div>
   </div>
-  <div id="empty" class="muted">Choose a submission from the queue to begin.</div>
+  <div id="empty" class="muted">Choose a submission from the QA queue to begin.</div>
  </section>
 </div>
 </main>
@@ -56,6 +56,13 @@ function renderQueue(){
  if(!docs.length){q.append(node('p','muted','No submissions are waiting for review.'));return;}
  docs.forEach(d=>{const b=node('button',d.id===currentDoc?.id?'active':'');b.type='button';b.append(node('strong','',d.video_title||'VLA task'));b.append(node('small','', 'Submitted '+(d.submitted_at?new Date(d.submitted_at).toLocaleString():'date unavailable')));b.append(node('small','', 'Version '+d.version+' · '+d.annotation_status.replaceAll('_',' ')));b.addEventListener('click',()=>openDoc(d));q.append(b);});
 }
+function renderCaptions(){
+ const root=$('captionContent');root.replaceChildren();
+ const main=(currentDoc.task_caption||'').trim();
+ root.append(node('div','caption-main',main||'No overall task caption was submitted.'));
+ const caps=Array.isArray(currentDoc.temporal_captions)?currentDoc.temporal_captions:[];
+ caps.forEach(cap=>{const item=node('div','caption-item');item.append(node('div','caption-time',fmt(cap.start)+'–'+fmt(cap.end)));item.append(node('p','',cap.text||'No caption text'));root.append(item);});
+}
 function renderSegments(){
  const root=$('segments');root.replaceChildren();
  const segs=Array.isArray(currentDoc.action_segments)?currentDoc.action_segments:[];
@@ -65,7 +72,7 @@ function renderSegments(){
   const card=node('article','segment');const head=node('div','segment-head');head.append(node('strong','', (i+1)+'. '+(s.label||'Unlabelled')+' · '+(s.hand||'hand not set')));head.append(node('span','tag',fmt(s.start)+'–'+fmt(s.end)));card.append(head);
   const cap=caps.find(c=>c.segmentId===s.id);card.append(node('p','',s.note||cap?.text||'No action description saved.'));
   const play=node('button','btn secondary','Play interval');play.type='button';play.addEventListener('click',()=>seek(s.start));card.append(play);
-  const label=node('label','muted','Correction note for this segment');label.style.display='block';label.style.marginTop='9px';card.append(label);
+  const label=node('label','muted','QA correction note for this segment');label.style.display='block';label.style.marginTop='9px';card.append(label);
   const input=node('textarea');input.dataset.segmentId=s.id;input.placeholder='Leave blank if this segment is acceptable.';input.setAttribute('aria-label','Correction note for '+(s.label||'segment'));
   card.append(input);root.append(card);
  });
@@ -75,7 +82,7 @@ function openDoc(d){
  $('taskTitle').textContent=d.video_title||'VLA task';$('taskInfo').textContent='Submitted by '+(d.annotator_email||'assigned annotator')+' · Version '+d.version;
  $('statusTag').textContent=d.annotation_status.replaceAll('_',' ');
  $('video').src=d.video_url||'';$('video').load();
- $('summary').value='';renderSegments();$('reviewContent').classList.remove('hide');$('empty').classList.add('hide');renderQueue();applyShiftGate();
+ $('summary').value='';renderCaptions();renderSegments();$('reviewContent').classList.remove('hide');$('empty').classList.add('hide');renderQueue();applyShiftGate();
 }
 async function loadQueue(){
  const {data,error}=await db.from('vla_annotation_documents').select('id,task_id,project_id,action_segments,temporal_captions,task_caption,annotation_status,trigger_qa_result,version,submitted_at,assigned_annotator_id,qa_feedback,revision_history').eq('annotation_status','ready_for_main_qa').order('submitted_at',{ascending:true});
@@ -109,7 +116,7 @@ async function decide(outcome){
   const {error:eventError}=await db.from('vla_qa_events').insert({document_id:currentDoc.id,actor_user_id:user.id,event_type:eventType,feedback:eventFeedback,document_version:currentDoc.version});
   if(eventError)throw eventError;
   message(outcome==='approved'?'Annotation approved. The submitted version is now locked.':'Returned for rework. The annotator can now edit and resubmit.', 'success');
-  docs=docs.filter(x=>x.id!==currentDoc.id);currentDoc=null;$('reviewContent').classList.add('hide');$('empty').classList.remove('hide');$('taskTitle').textContent='Review decision saved';$('taskInfo').textContent='Select another submission from the queue.';renderQueue();
+  docs=docs.filter(x=>x.id!==currentDoc.id);currentDoc=null;$('reviewContent').classList.add('hide');$('empty').classList.remove('hide');$('taskTitle').textContent='QA decision saved';$('taskInfo').textContent='Select another submission from the queue.';renderQueue();
  }catch(err){message('Could not save the review decision: '+(err.message||'Unknown error')+'. The submission remains in the queue.','error');}
  finally{applyShiftGate();}
 }
@@ -120,9 +127,9 @@ async function init(){
   const {data:s,error:se}=await db.auth.getSession();if(se||!s?.session?.user){message('Please sign in through the Savannah portal first.','error');return;}
   user=s.session.user;
   const {data:p,error:pe}=await db.from('profiles').select('role,account_status').eq('id',user.id).single();
-  if(pe||!p||!['admin','reviewer'].includes(p.role)||p.account_status!=='active'){message('Access denied. This workspace requires an active reviewer or administrator account.','error');return;}
+  if(pe||!p||!['admin','reviewer'].includes(p.role)||p.account_status!=='active'){message('Access denied. This workspace requires an active QA or administrator account.','error');return;}
   await mountShiftControls({db,user,role:p.role,onStatusChange:status=>{shiftStatus=status;applyShiftGate();}});
-  profile=p;await loadQueue();$('workspace').classList.remove('hide');message('Signed in as '+p.role+'. Reviewer workspace is ready.','success');
+  profile=p;await loadQueue();$('workspace').classList.remove('hide');message('Signed in as '+p.role+'. QA workspace is ready.','success');
  }catch(err){message('Unable to open QA Studio: '+(err.message||'Unknown error'),'error');}
 }
 init();
