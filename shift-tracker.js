@@ -15,17 +15,21 @@ export async function mountPortalShiftStart({db,user,role,anchorId,targetId,task
  document.getElementById(id)?.remove();
  const card=document.createElement('section');card.id=id;card.className='panel';card.style.cssText='margin:0 0 14px;padding:17px;border:1px solid #e5ddca;background:#fff;border-radius:8px';
  const heading=document.createElement('h3');heading.textContent=role==='reviewer'?'Start your QA shift':'Start your work shift';heading.style.cssText='margin:0 0 5px;color:#183d2b';
+ const timerLabel=document.createElement('div');timerLabel.textContent='ACTIVE WORK TIMER';timerLabel.style.cssText='font-size:10px;font-weight:800;letter-spacing:1.4px;color:#68736b;margin-top:8px';
+ const timerDisplay=document.createElement('div');timerDisplay.textContent='00:00:00';timerDisplay.style.cssText='font-size:30px;line-height:1.15;font-weight:800;letter-spacing:1px;font-variant-numeric:tabular-nums;color:#183d2b';
+ const timerState=document.createElement('div');timerState.style.cssText='font-size:12px;color:#8a5b0a;margin:2px 0 8px';
  const detail=document.createElement('p');detail.className='muted';detail.style.margin='4px 0 12px';detail.textContent='Checking shift status…';
  const start=makeButton('Start');const statusLine=document.createElement('span');statusLine.className='muted';statusLine.style.marginLeft='10px';
- card.append(heading,detail,start,statusLine);anchor.prepend(card);
+ card.append(heading,timerLabel,timerDisplay,timerState,detail,start,statusLine);anchor.prepend(card);
  let session=null,busy=false;
  async function render(){
   session=await activeSession(db,user.id);
-  if(!session){detail.textContent='Start your shift here. You will be taken to your task list on this portal.';start.textContent='Start';start.disabled=false;statusLine.textContent='';}
+  if(!session){timerDisplay.textContent='00:00:00';timerState.textContent='Not started';detail.textContent='Start your shift here. You will be taken to your task list on this portal.';start.textContent='Start';start.disabled=false;statusLine.textContent='';}
   else{
    detail.textContent=session.status==='working'?'Your shift is active. Continue to your assigned tasks.':'Your shift is on break. Open the task list and resume inside the Studio.';
    start.textContent=session.status==='working'?'Go to my tasks':'View my tasks';start.disabled=false;
-   statusLine.textContent=(session.status==='on_break'?'Paused · ':'')+'Active work '+formatSeconds(activeWorkSeconds(session));
+   timerDisplay.textContent=formatSeconds(activeWorkSeconds(session));timerState.textContent=session.status==='on_break'?'Paused · timer resumes when work resumes':'Timer running';
+   statusLine.textContent=session.status==='on_break'?'Your break is excluded from active work time.':'Active work time is being recorded.';
   }
  }
  async function goToTasks(){
@@ -54,7 +58,7 @@ export async function mountPortalShiftStart({db,user,role,anchorId,targetId,task
    target.prepend(taskCard);
   }catch(error){const p=document.createElement('p');p.className='muted';p.textContent='VLA task status could not be loaded: '+(error?.message||'Database error');taskCard.append(p);target.prepend(taskCard);}
  }
- const timer=setInterval(()=>{if(session)statusLine.textContent=(session.status==='on_break'?'Paused · ':'')+'Active work '+formatSeconds(activeWorkSeconds(session));},1000);
+ const timer=setInterval(()=>{if(session){timerDisplay.textContent=formatSeconds(activeWorkSeconds(session));timerState.textContent=session.status==='on_break'?'Paused · timer resumes when work resumes':'Timer running';}},1000);
  return ()=>{clearInterval(timer);card.remove();document.getElementById(id+'Task')?.remove();};
 }
 export async function mountShiftControls({db,user,role,anchorId='pageMessage',onStatusChange=()=>{},beforeStop=async()=>true}){
