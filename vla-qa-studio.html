@@ -43,8 +43,10 @@ function message(t,type){$('message').textContent=t;$('message').className='noti
 function applyShiftGate(){
  const canWork=shiftStatus==='working'&&!!currentDoc;
  $('approve').disabled=!canWork;$('rework').disabled=!canWork;
- $('summary').disabled=!canWork;
- $('segments').querySelectorAll('textarea').forEach(x=>x.disabled=!canWork);
+ // Review notes remain editable whenever a submission is open. The shift gate
+ // applies to committing the QA decision, not drafting reviewer feedback.
+ $('summary').disabled=!currentDoc;
+ $('segments').querySelectorAll('textarea').forEach(x=>x.disabled=!currentDoc);
  $('segments').querySelectorAll('button').forEach(x=>x.disabled=!canWork);
 }
 function node(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;}
