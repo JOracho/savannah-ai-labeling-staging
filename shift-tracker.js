@@ -49,7 +49,7 @@ export async function mountPortalShiftStart({db,user,role,anchorId,targetId,task
    const p=document.createElement('p');p.className='muted';p.textContent=task?.detail||'No VLA task is currently assigned to this account.';
    taskCard.append(h,p);
    if(task?.status){const s=document.createElement('span');s.className='pill';s.textContent=task.status.replaceAll('_',' ');taskCard.append(s);}
-   if(task?.href){const a=document.createElement('a');a.className='tool-link';a.href=task.href;a.style.marginTop='10px';a.textContent=task.linkLabel||'Open VLA Studio';taskCard.append(a);}
+   if(task?.href){const a=document.createElement('a');a.className='tool-link';a.href=task.href;a.style.marginTop='10px';a.textContent=task.linkLabel||'Open VLA Studio';a.addEventListener('click',event=>{if(!session){event.preventDefault();detail.textContent='Select Start above before opening your assigned task.';card.scrollIntoView({behavior:'smooth',block:'center'});}});taskCard.append(a);}
    target.prepend(taskCard);
   }catch(error){const p=document.createElement('p');p.className='muted';p.textContent='VLA task status could not be loaded: '+(error?.message||'Database error');taskCard.append(p);target.prepend(taskCard);}
  }
