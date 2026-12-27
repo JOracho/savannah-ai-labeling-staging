@@ -18,7 +18,7 @@ header{background:var(--green);color:#fff;padding:13px 0}.wrap{width:min(1440px,
 <main class="wrap main">
 <div id="pageMessage" class="notice">Checking your Savannah administrator session…</div>
 <div id="studio" class="hide">
-  <div class="video-meta" style="margin:0 0 12px"><div><strong id="projectTitle">Savannah VLA Portfolio Sample 001</strong><div class="muted" id="videoTitle">IMG_007.mp4 — Shirt Folding POV</div></div><div class="top-actions"><span class="pill" id="saveState">Loading annotation…</span><button class="btn secondary" id="exportJson" type="button">Export JSON</button></div></div>
+  <div class="video-meta" style="margin:0 0 12px"><div><strong id="projectTitle">Savannah VLA Portfolio Sample 001</strong><div class="muted" id="videoTitle">IMG_007.mp4 — Shirt Folding POV</div></div><div class="top-actions"><span class="pill" id="saveState">Loading annotation…</span><button class="btn secondary" id="exportJson" type="button">Export JSON</button><button class="btn dark hide" id="startAnotherTask" type="button">Start another task</button></div></div>
   <div class="workspace">
     <section class="panel">
       <h2>Video reference</h2>
@@ -122,7 +122,7 @@ function renderTimeline(){
  items.forEach(item=>{const row=el('button','btn secondary small-btn',item.kind+' · '+fmt(item.start)+'–'+fmt(item.end)+' · '+item.label);row.type='button';row.style.textAlign='left';row.addEventListener('click',()=>seek(item.start));list.append(row);});
 }
 function renderAll(){renderSegments();renderTimeline();$('taskCaption').value=taskCaption;}
-function applySubmissionView(){const submitted=isSubmitted();['segmentStart','segmentEnd','actionLabel','handLabel','captionText','taskCaption','setSegmentStart','setSegmentEnd','addSegment','runTriggerQa','saveProgress','readyForQa'].forEach(id=>{const node=$(id);if(node)node.disabled=submitted;});$('taskCaption').readOnly=submitted;const editor=$('addSegment').closest('.section');if(editor)editor.classList.toggle('hide',submitted);const qaSection=$('runTriggerQa').closest('.section');if(qaSection)qaSection.classList.toggle('hide',submitted);const finalSection=$('taskCaption').closest('.section');if(finalSection)finalSection.querySelector('p').textContent=submitted?'Submitted description (read-only).':'Summarize the complete activity and its observable outcome.';if(submitted){$('saveState').textContent=doc.annotation_status==='approved'?'Approved · read only':'Submitted · read only';$('saveMessage').textContent='This task has been submitted. It is now read-only while awaiting QA. No more tasks are available in the Studio at the moment.';}}
+function applySubmissionView(){const submitted=isSubmitted();['segmentStart','segmentEnd','actionLabel','handLabel','captionText','taskCaption','setSegmentStart','setSegmentEnd','addSegment','runTriggerQa','saveProgress','readyForQa'].forEach(id=>{const node=$(id);if(node)node.disabled=submitted;});$('taskCaption').readOnly=submitted;const editor=$('addSegment').closest('.section');if(editor)editor.classList.toggle('hide',submitted);const qaSection=$('runTriggerQa').closest('.section');if(qaSection)qaSection.classList.toggle('hide',submitted);const finalSection=$('taskCaption').closest('.section');if(finalSection)finalSection.querySelector('p').textContent=submitted?'Submitted description (read-only).':'Summarize the complete activity and its observable outcome.';if(submitted){$('saveState').textContent=doc.annotation_status==='approved'?'Approved · read only':'Submitted · read only';$('saveMessage').textContent='This task has been submitted. It is now read-only while awaiting QA.';checkForAnotherTask();}}
 function collect(){return {task_id:task.id,project_id:task.project_id,video:{title:task.video_title,url:task.video_url,duration_seconds:Number(task.duration_seconds),source_attribution:task.source_attribution,license_info:task.license_info},action_segments:segments,temporal_captions:captions,task_caption:taskCaption,annotation_status:doc.annotation_status,trigger_qa_result:doc.trigger_qa_result,version:doc.version};}
 async function saveDocument(showToast){
  if(!doc||!user)return false;
@@ -175,6 +175,52 @@ async function runQa(){
  const {error}=await neon.from('vla_annotation_documents').update({annotation_status:status,trigger_qa_result:result,updated_by:user.id,updated_at:new Date().toISOString()}).eq('id',doc.id);
  if(error){qaPassed=false;$('qaOutput').textContent='QA result could not be saved: '+error.message;return;}
  doc.annotation_status=status;doc.trigger_qa_result=result;$('readyForQa').disabled=!result.passed;showQa(result);
+}
+async function checkForAnotherTask(){
+ const button=$('startAnotherTask');button.classList.add('hide');button.disabled=true;
+ try{
+  const {data:project,error:projectError}=await neon.from('projects').select('id').eq('project_code',taskProjectCode).single();
+  if(projectError||!project)throw projectError||new Error('VLA project not found.');
+  const {data:rows,error}=await neon.from('vla_tasks').select('id,project_id,video_title,video_url,duration_seconds,license_info,source_attribution,task_status').eq('project_id',project.id).eq('task_status','active');
+  if(error)throw error;
+  for(const candidate of (rows||[])){
+   if(candidate.id===task.id)continue;
+   const {data:docs,error:docError}=await neon.from('vla_annotation_documents').select('id,annotation_status,assigned_annotator_id').eq('task_id',candidate.id).limit(1);
+   if(docError)throw docError;
+   const existing=docs&&docs[0];
+   const available=!existing || (['draft','trigger_failed','rework'].includes(existing.annotation_status)&&(!existing.assigned_annotator_id||existing.assigned_annotator_id===user.id));
+   if(available){button.dataset.taskId=candidate.id;button.classList.remove('hide');button.disabled=false;$('saveMessage').textContent='This task is submitted. Another VLA task is available when you are ready.';return;}
+  }
+  $('saveMessage').textContent='This task is submitted and read-only. No more tasks are available in the Studio at the moment.';
+ }catch(err){$('saveMessage').textContent='Could not check the task queue: '+(err.message||'Unknown error');}
+}
+async function startAnotherTask(){
+ const id=$('startAnotherTask').dataset.taskId;if(!id)return;
+ const button=$('startAnotherTask');button.disabled=true;button.textContent='Loading task…';
+ try{
+  const {data:rows,error}=await neon.from('vla_tasks').select('id,project_id,video_title,video_url,duration_seconds,license_info,source_attribution').eq('id',id).eq('task_status','active').limit(1);
+  if(error)throw error;if(!rows?.length)throw new Error('That task is no longer available.');
+  const nextTask=rows[0];
+  const {data:docs,error:docError}=await neon.from('vla_annotation_documents').select('id,action_segments,temporal_captions,task_caption,annotation_status,trigger_qa_result,version,assigned_annotator_id').eq('task_id',id).limit(1);
+  if(docError)throw docError;
+  let nextDoc=docs?.[0];
+  if(nextDoc&&(!['draft','trigger_failed','rework'].includes(nextDoc.annotation_status)|| (nextDoc.assigned_annotator_id&&nextDoc.assigned_annotator_id!==user.id)))throw new Error('This task has already been taken or submitted.');
+  if(!nextDoc){
+   const {data:created,error:createError}=await neon.from('vla_annotation_documents').insert({task_id:id,project_id:nextTask.project_id,created_by:user.id,updated_by:user.id,assigned_annotator_id:user.id,action_segments:[],temporal_captions:[],task_caption:'',annotation_status:'draft',trigger_qa_result:{},version:1}).select('id,action_segments,temporal_captions,task_caption,annotation_status,trigger_qa_result,version,assigned_annotator_id').single();
+   if(createError)throw createError;nextDoc=created;
+  }else if(!nextDoc.assigned_annotator_id){
+   const {data:claimed,error:claimError}=await neon.from('vla_annotation_documents').update({assigned_annotator_id:user.id,updated_by:user.id,updated_at:new Date().toISOString()}).eq('id',nextDoc.id).is('assigned_annotator_id',null).select('id,action_segments,temporal_captions,task_caption,annotation_status,trigger_qa_result,version,assigned_annotator_id').single();
+   if(claimError)throw claimError;nextDoc=claimed;
+  }
+  task=nextTask;doc=nextDoc;segments=Array.isArray(doc.action_segments)?doc.action_segments:[];captions=Array.isArray(doc.temporal_captions)?doc.temporal_captions:[];taskCaption=doc.task_caption||'';duration=Number(task.duration_seconds)||65;qaPassed=false;dirty=false;selectedSegment='';
+  $('projectTitle').textContent='Savannah VLA Portfolio Sample 001';$('videoTitle').textContent=task.video_title;video.src=task.video_url;video.load();
+  $('startAnotherTask').classList.add('hide');$('startAnotherTask').textContent='Start another task';$('startAnotherTask').dataset.taskId='';
+  $('studio').querySelectorAll('.section').forEach(s=>s.classList.remove('hide'));
+  $('taskCaption').readOnly=false;
+  renderAll();applySubmissionView();$('saveState').textContent='New task · draft';$('saveMessage').textContent='A new task is ready. Begin annotating.';showMessage('Another VLA task is ready.','success');
+  $('readyForQa').textContent='Submit for main QA';$('readyForQa').disabled=true;$('qaOutput').replaceChildren();
+ }catch(err){$('saveMessage').textContent='Could not start another task: '+(err.message||'Unknown error');}
+ finally{button.disabled=false;button.textContent='Start another task';}
 }
 async function initialise(){
  try{
@@ -260,6 +306,7 @@ $('readyForQa').addEventListener('click',async()=>{
   console.error('Savannah VLA submission error:',err);
  }
 });
+$('startAnotherTask').addEventListener('click',startAnotherTask);
 $('exportJson').addEventListener('click',()=>{
  const data=collect();data.exported_at=new Date().toISOString();const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='savannah-vla-portfolio-001-annotations.json';a.click();URL.revokeObjectURL(url);
