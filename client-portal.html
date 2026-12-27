@@ -1370,6 +1370,11 @@ async function loadAnnotatorDashboard(user){
   $('projects').classList.add('hidden');
   $('adminPanel').classList.add('hidden');
   $('annotatorDashboard').classList.remove('hidden');
+  const vlaAccess=document.createElement('article');vlaAccess.className='panel';vlaAccess.style.marginBottom='14px';
+  const vlaTitle=document.createElement('h3');vlaTitle.textContent='VLA Annotator Studio';vlaTitle.style.color='var(--green)';
+  const vlaText=document.createElement('p');vlaText.className='muted';vlaText.textContent='Start your shift, pause for breaks, resume work, and annotate assigned video-action tasks in the dedicated workspace.';
+  const vlaLink=document.createElement('a');vlaLink.className='tool-link';vlaLink.href='vla-studio.html';vlaLink.textContent='Open VLA Annotator Studio ↗';
+  vlaAccess.append(vlaTitle,vlaText,vlaLink);$('annotatorDashboard').prepend(vlaAccess);
   const {data,error}=await supabase.from('project_assignments')
     .select('id,platform,external_task_reference,external_task_id,external_job_id,external_project_id,external_frame_start,external_frame_stop,assignment_status,assigned_at,assignment_workspace_access(access_status,invitation_email,access_instructions,invited_at,confirmed_at),projects(id,project_code,title,service_type,description,annotation_tool,annotation_workspace_url,tool_access_mode,external_tool_name,due_date)')
     .eq('annotator_user_id',user.id).order('assigned_at',{ascending:false});
@@ -2305,6 +2310,11 @@ async function loadReviewerDashboard(user){
  $('adminPanel').classList.add('hidden');
  $('annotatorDashboard').classList.add('hidden');
  $('reviewerPanel').classList.remove('hidden');
+ const qaAccess=document.createElement('article');qaAccess.className='panel';qaAccess.style.marginBottom='14px';
+ const qaTitle=document.createElement('h3');qaTitle.textContent='VLA QA Studio';qaTitle.style.color='var(--green)';
+ const qaText=document.createElement('p');qaText.className='muted';qaText.textContent='Start your shift, pause for breaks, resume reviews, and inspect submitted VLA annotations in the independent QA workspace.';
+ const qaLink=document.createElement('a');qaLink.className='tool-link';qaLink.href='vla-qa-studio.html';qaLink.textContent='Open VLA QA Studio ↗';
+ qaAccess.append(qaTitle,qaText,qaLink);$('reviewerPanel').prepend(qaAccess);
  const root=$('reviewerQueue');root.replaceChildren();
  const {data,error}=await supabase.functions.invoke('manage-annotators',{body:{action:'list_review_queue'}});
  if(error)throw error;
