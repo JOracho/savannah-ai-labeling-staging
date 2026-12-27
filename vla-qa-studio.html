@@ -37,9 +37,16 @@ const AUTH_URL='https://ep-proud-frost-b9l8tcnp.neonauth.c-7.eu-central-1.aws.ne
 const DATA_URL='https://ep-proud-frost-b9l8tcnp.apirest.c-7.eu-central-1.aws.neon.tech/savannah_staging/rest/v1';
 const db=createClient({auth:{adapter:SupabaseAuthAdapter(),url:AUTH_URL},dataApi:{url:DATA_URL}});
 const $=id=>document.getElementById(id);
-let user=null,profile=null,docs=[],currentDoc=null,currentTask=null;
+let user=null,profile=null,docs=[],currentDoc=null,currentTask=null,shiftStatus=null;
 const fmt=n=>{n=Math.max(0,Number(n)||0);return String(Math.floor(n/60)).padStart(2,'0')+':'+(n%60).toFixed(2).padStart(5,'0')};
 function message(t,type){$('message').textContent=t;$('message').className='notice'+(type?' '+type:'');}
+function applyShiftGate(){
+ const canWork=shiftStatus==='working'&&!!currentDoc;
+ $('approve').disabled=!canWork;$('rework').disabled=!canWork;
+ $('summary').disabled=!canWork;
+ $('segments').querySelectorAll('textarea').forEach(x=>x.disabled=!canWork);
+ $('segments').querySelectorAll('button').forEach(x=>x.disabled=!canWork);
+}
 function node(tag,cls,txt){const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;}
 function seek(t){$('video').currentTime=Math.max(0,Number(t)||0);$('video').play().catch(()=>{});}
 function renderQueue(){
@@ -66,7 +73,7 @@ function openDoc(d){
  $('taskTitle').textContent=d.video_title||'VLA task';$('taskInfo').textContent='Submitted by '+(d.annotator_email||'assigned annotator')+' · Version '+d.version;
  $('statusTag').textContent=d.annotation_status.replaceAll('_',' ');
  $('video').src=d.video_url||'';$('video').load();
- $('summary').value='';renderSegments();$('reviewContent').classList.remove('hide');$('empty').classList.add('hide');renderQueue();
+ $('summary').value='';renderSegments();$('reviewContent').classList.remove('hide');$('empty').classList.add('hide');renderQueue();applyShiftGate();
 }
 async function loadQueue(){
  const {data,error}=await db.from('vla_annotation_documents').select('id,task_id,project_id,action_segments,temporal_captions,task_caption,annotation_status,trigger_qa_result,version,submitted_at,assigned_annotator_id,qa_feedback,revision_history').eq('annotation_status','ready_for_main_qa').order('submitted_at',{ascending:true});
@@ -102,7 +109,7 @@ async function decide(outcome){
   message(outcome==='approved'?'Annotation approved. The submitted version is now locked.':'Returned for rework. The annotator can now edit and resubmit.', 'success');
   docs=docs.filter(x=>x.id!==currentDoc.id);currentDoc=null;$('reviewContent').classList.add('hide');$('empty').classList.remove('hide');$('taskTitle').textContent='Review decision saved';$('taskInfo').textContent='Select another submission from the queue.';renderQueue();
  }catch(err){message('Could not save the review decision: '+(err.message||'Unknown error')+'. The submission remains in the queue.','error');}
- finally{buttons.forEach(b=>b.disabled=false);}
+ finally{applyShiftGate();}
 }
 $('approve').addEventListener('click',()=>decide('approved'));
 $('rework').addEventListener('click',()=>decide('rework'));
@@ -112,7 +119,7 @@ async function init(){
   user=s.session.user;
   const {data:p,error:pe}=await db.from('profiles').select('role,account_status').eq('id',user.id).single();
   if(pe||!p||!['admin','reviewer'].includes(p.role)||p.account_status!=='active'){message('Access denied. This workspace requires an active reviewer or administrator account.','error');return;}
-  await mountShiftTracker({db,user,role:p.role});
+  await mountShiftTracker({db,user,role:p.role,onStatusChange:status=>{shiftStatus=status;applyShiftGate();}});
   profile=p;await loadQueue();$('workspace').classList.remove('hide');message('Signed in as '+p.role+'. Reviewer workspace is ready.','success');
  }catch(err){message('Unable to open QA Studio: '+(err.message||'Unknown error'),'error');}
 }
