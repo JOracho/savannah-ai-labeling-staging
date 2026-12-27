@@ -63,7 +63,7 @@ header{background:var(--green);color:#fff;padding:13px 0}.wrap{width:min(1440px,
         <p class="muted">Savannah checks that your action times, labels and descriptions are complete. This is an automated check, not the final human review.</p>
         <div class="controls"><button class="btn secondary" id="runTriggerQa" type="button">Check my work</button><button class="btn" id="saveProgress" type="button">Save progress</button></div>
         <div id="qaOutput"></div>
-        <div class="controls"><button class="btn submit-primary" id="readyForQa" type="button" disabled>Submit for main QA</button></div>
+        <div class="controls"><button class="btn submit-primary" id="readyForQa" type="button" disabled>Submit for QA</button></div>
         <p class="muted">After submission, this task appears in the independent reviewer QA queue.</p>
       </div>
       <div class="footer-note" id="saveMessage">Your work is stored in the Savannah staging database when a save completes.</div>
@@ -132,7 +132,7 @@ function renderReviewerFeedback(){
  panel.append(el('p','muted','Correct the flagged segment(s), run Check my work, then submit again for main QA.'));
 }
 function renderAll(){renderSegments();renderTimeline();renderReviewerFeedback();$('taskCaption').value=taskCaption;}
-function applySubmissionView(){const submitted=isSubmitted();const locked=submitted||shiftStatus!=='working';['segmentStart','segmentEnd','actionLabel','handLabel','captionText','taskCaption','setSegmentStart','setSegmentEnd','addSegment','runTriggerQa','saveProgress','readyForQa'].forEach(id=>{const node=$(id);if(node)node.disabled=locked;});$('taskCaption').readOnly=locked;const editor=$('addSegment').closest('.section');if(editor)editor.classList.toggle('hide',submitted);const qaSection=$('runTriggerQa').closest('.section');if(qaSection)qaSection.classList.toggle('hide',submitted);const finalSection=$('taskCaption').closest('.section');if(finalSection)finalSection.querySelector('p').textContent=submitted?'Submitted description (read-only).':'Summarize the complete activity and its observable outcome.';if(submitted){$('saveState').textContent=doc.annotation_status==='approved'?'Approved · read only':'Submitted · read only';$('saveMessage').textContent='This task has been submitted. It is now read-only while awaiting QA.';checkForAnotherTask();}}
+function applySubmissionView(){const submitted=isSubmitted();const locked=submitted||shiftStatus!=='working';['segmentStart','segmentEnd','actionLabel','handLabel','captionText','taskCaption','setSegmentStart','setSegmentEnd','addSegment','runTriggerQa','saveProgress','readyForQa'].forEach(id=>{const node=$(id);if(node)node.disabled=locked;});$('taskCaption').readOnly=locked;const editor=$('addSegment').closest('.section');if(editor)editor.classList.toggle('hide',submitted);const qaSection=$('runTriggerQa').closest('.section');if(qaSection)qaSection.classList.toggle('hide',submitted);const finalSection=$('taskCaption').closest('.section');if(finalSection)finalSection.querySelector('p').textContent=submitted?'Submitted description (read-only).':'Summarize the complete activity and its observable outcome.';if(submitted){$('saveState').textContent=doc.annotation_status==='approved'?'Approved · read only':'Submitted · read only';$('saveMessage').textContent='This task has been submitted. It is now read-only while awaiting QA.';checkForAnotherTask();$('startAnotherTask').disabled=shiftStatus!=='working';}}
 function collect(){return {task_id:task.id,project_id:task.project_id,video:{title:task.video_title,url:task.video_url,duration_seconds:Number(task.duration_seconds),source_attribution:task.source_attribution,license_info:task.license_info},action_segments:segments,temporal_captions:captions,task_caption:taskCaption,annotation_status:doc.annotation_status,trigger_qa_result:doc.trigger_qa_result,version:doc.version};}
 async function saveDocument(showToast){
  if(!doc||!user)return false;
@@ -328,10 +328,10 @@ $('readyForQa').addEventListener('click',async()=>{
   if(!data)throw new Error('The database did not confirm the submission.');
   doc={...doc,...data};qaPassed=true;
   $('saveMessage').textContent='Submission successful. Your work is saved and added to the human QA queue.';
-  $('saveState').textContent='Submitted · read only';button.textContent='Submitted for main QA';applySubmissionView();
+  $('saveState').textContent='Submitted · read only';button.textContent='Submitted for QA';applySubmissionView();
  }catch(err){
   $('saveMessage').textContent='Submission failed: '+(err&&err.message?err.message:'Unexpected error')+'. Your annotations have not been deleted. Please try again.';
-  button.disabled=false;button.textContent='Submit for main QA';
+  button.disabled=false;button.textContent='Submit for QA';
   console.error('Savannah VLA submission error:',err);
  }
 });
