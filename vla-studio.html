@@ -233,11 +233,29 @@ $('taskCaption').addEventListener('input',()=>{taskCaption=$('taskCaption').valu
 $('saveProgress').addEventListener('click',()=>saveDocument(true));
 $('runTriggerQa').addEventListener('click',runQa);
 $('readyForQa').addEventListener('click',async()=>{
- if(!qaPassed){$('saveMessage').textContent='Run and pass Trigger QA before marking this task ready for main QA.';return;}
- const {error}=await neon.from('vla_annotation_documents').update({annotation_status:'ready_for_main_qa',submitted_at:new Date().toISOString(),updated_by:user.id,updated_at:new Date().toISOString()}).eq('id',doc.id);
- if(error){$('saveMessage').textContent='Could not update status: '+error.message;return;}
- doc.annotation_status='ready_for_main_qa';$('saveMessage').textContent='Trigger QA passed. The annotation is saved as ready for main QA; a reviewer queue has not yet been connected.';
- $('saveState').textContent='Ready for main QA';
+ const button=$('readyForQa');
+ if(!qaPassed){$('saveMessage').textContent='Run and pass Check my work before submitting.';return;}
+ if(button.disabled)return;
+ button.disabled=true;button.textContent='Submitting…';
+ try{
+  const saved=await saveDocument(false);
+  if(!saved)throw new Error('The latest annotation could not be saved. Check the save message and try again.');
+  const submittedAt=new Date().toISOString();
+  const {data,error}=await neon.from('vla_annotation_documents')
+   .update({annotation_status:'ready_for_main_qa',submitted_at:submittedAt,updated_by:user.id,updated_at:submittedAt})
+   .eq('id',doc.id)
+   .select('id,annotation_status,submitted_at,version')
+   .single();
+  if(error)throw error;
+  if(!data)throw new Error('The database did not confirm the submission.');
+  doc={...doc,...data};qaPassed=true;
+  $('saveMessage').textContent='Submission successful. Your work is saved as Ready for main QA. A human reviewer queue is not yet connected.';
+  $('saveState').textContent='Ready for main QA';button.textContent='Submitted for main QA';
+ }catch(err){
+  $('saveMessage').textContent='Submission failed: '+(err&&err.message?err.message:'Unexpected error')+'. Your annotations have not been deleted. Please try again.';
+  button.disabled=false;button.textContent='Submit for main QA';
+  console.error('Savannah VLA submission error:',err);
+ }
 });
 $('exportJson').addEventListener('click',()=>{
  const data=collect();data.exported_at=new Date().toISOString();const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
