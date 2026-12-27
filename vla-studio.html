@@ -121,7 +121,16 @@ function renderTimeline(){
  if(!items.length){list.append(el('p','muted','No annotations yet.'));return;}
  items.forEach(item=>{const row=el('button','btn secondary small-btn',item.kind+' · '+fmt(item.start)+'–'+fmt(item.end)+' · '+item.label);row.type='button';row.style.textAlign='left';row.addEventListener('click',()=>seek(item.start));list.append(row);});
 }
-function renderAll(){renderSegments();renderTimeline();$('taskCaption').value=taskCaption;}
+function renderReviewerFeedback(){
+ const panel=$('qaFeedbackPanel');panel.classList.add('hide');panel.replaceChildren();
+ if(!doc||doc.annotation_status!=='rework'||!doc.qa_feedback)return;
+ let feedback;try{feedback=typeof doc.qa_feedback==='string'?JSON.parse(doc.qa_feedback):doc.qa_feedback;}catch{feedback={summary:String(doc.qa_feedback),segments:[]};}
+ panel.classList.remove('hide');panel.className='notice error';panel.append(el('strong','','QA reviewer requested corrections'));
+ if(feedback.summary)panel.append(el('p','',feedback.summary));
+ (feedback.segments||[]).forEach(item=>{const segment=segments.find(s=>s.id===item.segmentId);panel.append(el('p','', (segment?segment.label+' ('+fmt(segment.start)+'–'+fmt(segment.end)+'): ':'Segment: ')+item.note));});
+ panel.append(el('p','muted','Correct the flagged segment(s), run Check my work, then submit again for main QA.'));
+}
+function renderAll(){renderSegments();renderTimeline();renderReviewerFeedback();$('taskCaption').value=taskCaption;}
 function applySubmissionView(){const submitted=isSubmitted();['segmentStart','segmentEnd','actionLabel','handLabel','captionText','taskCaption','setSegmentStart','setSegmentEnd','addSegment','runTriggerQa','saveProgress','readyForQa'].forEach(id=>{const node=$(id);if(node)node.disabled=submitted;});$('taskCaption').readOnly=submitted;const editor=$('addSegment').closest('.section');if(editor)editor.classList.toggle('hide',submitted);const qaSection=$('runTriggerQa').closest('.section');if(qaSection)qaSection.classList.toggle('hide',submitted);const finalSection=$('taskCaption').closest('.section');if(finalSection)finalSection.querySelector('p').textContent=submitted?'Submitted description (read-only).':'Summarize the complete activity and its observable outcome.';if(submitted){$('saveState').textContent=doc.annotation_status==='approved'?'Approved · read only':'Submitted · read only';$('saveMessage').textContent='This task has been submitted. It is now read-only while awaiting QA.';checkForAnotherTask();}}
 function collect(){return {task_id:task.id,project_id:task.project_id,video:{title:task.video_title,url:task.video_url,duration_seconds:Number(task.duration_seconds),source_attribution:task.source_attribution,license_info:task.license_info},action_segments:segments,temporal_captions:captions,task_caption:taskCaption,annotation_status:doc.annotation_status,trigger_qa_result:doc.trigger_qa_result,version:doc.version};}
 async function saveDocument(showToast){
@@ -129,7 +138,7 @@ async function saveDocument(showToast){
  $('saveState').textContent='Saving…';
  try{
   const payload={action_segments:segments,temporal_captions:captions,task_caption:taskCaption,updated_by:user.id,updated_at:new Date().toISOString(),version:Number(doc.version||1)+1};
-  if(doc.annotation_status!=='approved')payload.annotation_status='draft';
+  if(doc.annotation_status!=='approved'&&doc.annotation_status!=='rework')payload.annotation_status='draft';
   if(doc.annotation_status!=='approved')payload.trigger_qa_result={};
   const {data,error}=await neon.from('vla_annotation_documents').update(payload).eq('id',doc.id).select('id,version,annotation_status,trigger_qa_result').single();
   if(error)throw error;
@@ -174,7 +183,7 @@ async function runQa(){
  const status=result.passed?'trigger_passed':'trigger_failed';
  const {error}=await neon.from('vla_annotation_documents').update({annotation_status:status,trigger_qa_result:result,updated_by:user.id,updated_at:new Date().toISOString()}).eq('id',doc.id);
  if(error){qaPassed=false;$('qaOutput').textContent='QA result could not be saved: '+error.message;return;}
- doc.annotation_status=status;doc.trigger_qa_result=result;$('readyForQa').disabled=!result.passed;showQa(result);
+ doc.trigger_qa_result=result;$('readyForQa').disabled=!result.passed;showQa(result);
 }
 async function checkForAnotherTask(){
  const button=$('startAnotherTask');button.classList.add('hide');button.disabled=true;
@@ -201,7 +210,7 @@ async function startAnotherTask(){
   const {data:rows,error}=await neon.from('vla_tasks').select('id,project_id,video_title,video_url,duration_seconds,license_info,source_attribution').eq('id',id).eq('task_status','active').limit(1);
   if(error)throw error;if(!rows?.length)throw new Error('That task is no longer available.');
   const nextTask=rows[0];
-  const {data:docs,error:docError}=await neon.from('vla_annotation_documents').select('id,action_segments,temporal_captions,task_caption,annotation_status,trigger_qa_result,version,assigned_annotator_id').eq('task_id',id).limit(1);
+  const {data:docs,error:docError}=await neon.from('vla_annotation_documents').select('id,action_segments,temporal_captions,task_caption,annotation_status,trigger_qa_result,version,assigned_annotator_id,qa_feedback').eq('task_id',id).limit(1);
   if(docError)throw docError;
   let nextDoc=docs?.[0];
   if(nextDoc&&(!['draft','trigger_failed','rework'].includes(nextDoc.annotation_status)|| (nextDoc.assigned_annotator_id&&nextDoc.assigned_annotator_id!==user.id)))throw new Error('This task has already been taken or submitted.');
@@ -232,7 +241,7 @@ async function initialise(){
   const {data:taskRows,error:taskError}=await neon.from('vla_tasks').select('id,project_id,video_title,video_url,duration_seconds,license_info,source_attribution').eq('project_id',(await neon.from('projects').select('id').eq('project_code',taskProjectCode).single()).data.id).limit(1);
   if(taskError)throw taskError;if(!taskRows?.length)throw new Error('The VLA portfolio task has not been configured.');
   task=taskRows[0];duration=Number(task.duration_seconds)||65;
-  const {data:docs,error:docError}=await neon.from('vla_annotation_documents').select('id,action_segments,temporal_captions,task_caption,annotation_status,trigger_qa_result,version').eq('task_id',task.id).limit(1);
+  const {data:docs,error:docError}=await neon.from('vla_annotation_documents').select('id,action_segments,temporal_captions,task_caption,annotation_status,trigger_qa_result,version,qa_feedback').eq('task_id',task.id).limit(1);
   if(docError)throw docError;if(!docs?.length)throw new Error('The annotation document is missing.');
   doc=docs[0];segments=Array.isArray(doc.action_segments)?doc.action_segments:[];captions=Array.isArray(doc.temporal_captions)?doc.temporal_captions:[];taskCaption=doc.task_caption||'';
   $('projectTitle').textContent='Savannah VLA Portfolio Sample 001';$('videoTitle').textContent=task.video_title;$('taskCaption').value=taskCaption;
@@ -291,7 +300,7 @@ $('readyForQa').addEventListener('click',async()=>{
   if(!saved)throw new Error('The latest annotation could not be saved. Check the save message and try again.');
   const submittedAt=new Date().toISOString();
   const {data,error}=await neon.from('vla_annotation_documents')
-   .update({annotation_status:'ready_for_main_qa',trigger_qa_result:passedQaResult,submitted_at:submittedAt,updated_by:user.id,updated_at:submittedAt})
+   .update({annotation_status:'ready_for_main_qa',trigger_qa_result:passedQaResult,qa_feedback:null,submitted_at:submittedAt,updated_by:user.id,updated_at:submittedAt})
    .eq('id',doc.id)
    .select('id,annotation_status,submitted_at,version')
    .single();
