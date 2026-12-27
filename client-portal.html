@@ -459,6 +459,7 @@ window.SAVANNAH_AUTH_MODE = 'login';
 })();
 </script>
 <script type="module">
+import { mountPortalShiftStart } from './shift-tracker.js';
 try {
 let createClient, SupabaseAuthAdapter, createAuthClient;
 try {
@@ -1371,11 +1372,6 @@ async function loadAnnotatorDashboard(user){
   $('projects').classList.add('hidden');
   $('adminPanel').classList.add('hidden');
   $('annotatorDashboard').classList.remove('hidden');
-  const vlaAccess=document.createElement('article');vlaAccess.className='panel';vlaAccess.style.marginBottom='14px';
-  const vlaTitle=document.createElement('h3');vlaTitle.textContent='VLA Annotator Studio';vlaTitle.style.color='var(--green)';
-  const vlaText=document.createElement('p');vlaText.className='muted';vlaText.textContent='Start your shift, pause for breaks, resume work, and annotate assigned video-action tasks in the dedicated workspace.';
-  const vlaLink=document.createElement('a');vlaLink.className='tool-link';vlaLink.href='vla-studio.html';vlaLink.textContent='Open VLA Annotator Studio ↗';
-  vlaAccess.append(vlaTitle,vlaText,vlaLink);$('annotatorDashboard').prepend(vlaAccess);
   const {data,error}=await supabase.from('project_assignments')
     .select('id,platform,external_task_reference,external_task_id,external_job_id,external_project_id,external_frame_start,external_frame_stop,assignment_status,assigned_at,assignment_workspace_access(access_status,invitation_email,access_instructions,invited_at,confirmed_at),projects(id,project_code,title,service_type,description,annotation_tool,annotation_workspace_url,tool_access_mode,external_tool_name,due_date)')
     .eq('annotator_user_id',user.id).order('assigned_at',{ascending:false});
@@ -1388,6 +1384,13 @@ async function loadAnnotatorDashboard(user){
   $('annotatorActiveCount').textContent=assignments.filter(a=>['accepted','in_progress','rework'].includes(a.assignment_status)).length;
   $('annotatorSubmittedCount').textContent=assignments.filter(a=>['submitted','review'].includes(a.assignment_status)).length;
   const root=$('annotatorAssignments');root.replaceChildren();
+  await mountPortalShiftStart({db:neon,user,role:'annotator',anchorId:'annotatorDashboard',targetId:'annotatorAssignments',taskLoader:async()=>{
+    const {data:doc,error}=await neon.from('vla_annotation_documents').select('id,task_id,annotation_status,updated_at').eq('assigned_annotator_id',user.id).order('updated_at',{ascending:false}).limit(1).maybeSingle();
+    if(error)throw error;if(!doc)return null;
+    const {data:task,error:taskError}=await neon.from('vla_tasks').select('video_title,duration_seconds').eq('id',doc.task_id).maybeSingle();
+    if(taskError)throw taskError;
+    return {title:task?.video_title||'Savannah VLA task',detail:'Assigned video-action annotation · '+(Number(task?.duration_seconds)||0).toFixed(1)+' seconds. Start your shift above, then open this task.',status:doc.annotation_status,href:'vla-studio.html',linkLabel:'Open VLA task ↗'};
+  }});
   if(!assignments.length){
     const empty=document.createElement('article');empty.className='panel';
     const h=document.createElement('h3');h.textContent='No assignments yet';h.style.color='var(--green)';
@@ -2311,12 +2314,14 @@ async function loadReviewerDashboard(user){
  $('adminPanel').classList.add('hidden');
  $('annotatorDashboard').classList.add('hidden');
  $('reviewerPanel').classList.remove('hidden');
- const qaAccess=document.createElement('article');qaAccess.className='panel';qaAccess.style.marginBottom='14px';
- const qaTitle=document.createElement('h3');qaTitle.textContent='VLA QA Studio';qaTitle.style.color='var(--green)';
- const qaText=document.createElement('p');qaText.className='muted';qaText.textContent='Start your shift, pause for breaks, resume reviews, and inspect submitted VLA annotations in the independent QA workspace.';
- const qaLink=document.createElement('a');qaLink.className='tool-link';qaLink.href='vla-qa-studio.html';qaLink.textContent='Open VLA QA Studio ↗';
- qaAccess.append(qaTitle,qaText,qaLink);$('reviewerPanel').prepend(qaAccess);
  const root=$('reviewerQueue');root.replaceChildren();
+ await mountPortalShiftStart({db:neon,user,role:'reviewer',anchorId:'reviewerPanel',targetId:'reviewerQueue',taskLoader:async()=>{
+  const {data:docs,error}=await neon.from('vla_annotation_documents').select('id,task_id,annotation_status,submitted_at').eq('annotation_status','ready_for_main_qa').order('submitted_at',{ascending:true});
+  if(error)throw error;
+  const first=docs?.[0];let title='VLA QA queue';
+  if(first){const {data:task,error:taskError}=await neon.from('vla_tasks').select('video_title').eq('id',first.task_id).maybeSingle();if(taskError)throw taskError;title=task?.video_title||title;}
+  return {title,detail:(docs?.length||0)+' VLA submission(s) waiting for human QA. Start your shift above, then open the reviewer workspace.',status:'ready_for_main_qa',href:'vla-qa-studio.html',linkLabel:'Open VLA QA queue ↗'};
+ }});
  const {data,error}=await supabase.functions.invoke('manage-annotators',{body:{action:'list_review_queue'}});
  if(error)throw error;
  if(!data?.success)throw new Error(data?.error||'Unable to load the review queue.');
