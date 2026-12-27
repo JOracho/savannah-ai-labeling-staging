@@ -64,7 +64,7 @@ header{background:var(--green);color:#fff;padding:13px 0}.wrap{width:min(1440px,
         <div class="controls"><button class="btn secondary" id="runTriggerQa" type="button">Check my work</button><button class="btn" id="saveProgress" type="button">Save progress</button></div>
         <div id="qaOutput"></div>
         <div class="controls"><button class="btn submit-primary" id="readyForQa" type="button" disabled>Submit for main QA</button></div>
-        <p class="muted">Main QA reviewer assignment and approval will be connected as a separate workflow. This button records the Trigger QA pass; it does not claim a human review has happened.</p>
+        <p class="muted">After submission, this task appears in the independent reviewer QA queue.</p>
       </div>
       <div class="footer-note" id="saveMessage">Your work is stored in the Savannah staging database when a save completes.</div>
     </section>
@@ -73,7 +73,7 @@ header{background:var(--green);color:#fff;padding:13px 0}.wrap{width:min(1440px,
 </main>
 <script type="module">
 import { createClient, SupabaseAuthAdapter } from 'https://esm.sh/@neondatabase/neon-js@0.9.0-beta';
-import { mountShiftTracker } from './shift-tracker.js';
+import { mountShiftControls } from './shift-tracker.js';
 const AUTH_URL='https://ep-proud-frost-b9l8tcnp.neonauth.c-7.eu-central-1.aws.neon.tech/savannah_staging/auth';
 const DATA_URL='https://ep-proud-frost-b9l8tcnp.apirest.c-7.eu-central-1.aws.neon.tech/savannah_staging/rest/v1';
 const neon=createClient({auth:{adapter:SupabaseAuthAdapter(),url:AUTH_URL},dataApi:{url:DATA_URL}});
@@ -205,6 +205,7 @@ async function checkForAnotherTask(){
  }catch(err){$('saveMessage').textContent='Could not check the task queue: '+(err.message||'Unknown error');}
 }
 async function startAnotherTask(){
+  if(shiftStatus!=='working'){$('saveMessage').textContent='Start or resume your shift from the portal before opening another task.';return;}
  const id=$('startAnotherTask').dataset.taskId;if(!id)return;
  const button=$('startAnotherTask');button.disabled=true;button.textContent='Loading task…';
  try{
@@ -239,7 +240,11 @@ async function initialise(){
   user=sessionData.session.user;
   const {data:profile,error:profileError}=await neon.from('profiles').select('role,account_status').eq('id',user.id).single();
   if(profileError||!profile||!['admin','annotator'].includes(profile.role)||profile.account_status!=='active'){showMessage('Access denied. Sign in with an active annotator or administrator account.','error');return;}
-  await mountShiftTracker({db:neon,user,role:profile.role,onStatusChange:status=>{shiftStatus=status;applySubmissionView();}});
+  await mountShiftControls({db:neon,user,role:profile.role,onStatusChange:status=>{shiftStatus=status;applySubmissionView();},beforeStop:async()=>{
+    if(saveTimer){clearTimeout(saveTimer);saveTimer=null;}
+    if(dirty){const saved=await saveDocument(false);if(!saved)return false;}
+    return true;
+   }});
   let documentRows=[];
   if(profile.role==='admin'){
    const {data:projectRow,error:projectError}=await neon.from('projects').select('id').eq('project_code',taskProjectCode).single();
@@ -322,7 +327,7 @@ $('readyForQa').addEventListener('click',async()=>{
   if(error)throw error;
   if(!data)throw new Error('The database did not confirm the submission.');
   doc={...doc,...data};qaPassed=true;
-  $('saveMessage').textContent='Submission successful. Your work is saved as Ready for main QA. A human reviewer queue is not yet connected.';
+  $('saveMessage').textContent='Submission successful. Your work is saved and added to the human QA queue.';
   $('saveState').textContent='Submitted · read only';button.textContent='Submitted for main QA';applySubmissionView();
  }catch(err){
   $('saveMessage').textContent='Submission failed: '+(err&&err.message?err.message:'Unexpected error')+'. Your annotations have not been deleted. Please try again.';
