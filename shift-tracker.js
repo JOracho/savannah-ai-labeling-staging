@@ -25,7 +25,7 @@ export async function mountShiftTracker({db,user,role,anchorId='pageMessage',onS
     onStatusChange(session?.status||null);
     if(!session){detail.textContent='No active shift. Start when you are ready to work.';start.hidden=false;return;}
     const status=session.status==='working'?'Working':session.status==='on_break'?'On break':'Shift ended';
-    detail.textContent=status+' · Shift '+fmt(elapsed())+' · Breaks '+fmt(breaks())+(session.status==='ended'?' · Ended '+new Date(session.ended_at).toLocaleTimeString():'');
+    detail.textContent=status+' · Shift '+fmt(elapsed())+' · Work '+fmt(Math.max(0,elapsed()-breaks()))+' · Breaks '+fmt(breaks())+(session.status==='ended'?' · Ended '+new Date(session.ended_at).toLocaleTimeString():'');
     if(session.status==='working'){pause.hidden=false;end.hidden=false;}
     else if(session.status==='on_break'){resume.hidden=false;end.hidden=false;}
     else start.hidden=false;
