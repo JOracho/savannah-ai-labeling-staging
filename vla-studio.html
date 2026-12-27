@@ -235,22 +235,35 @@ async function startAnotherTask(){
 async function initialise(){
  try{
   const {data:sessionData,error:sessionError}=await neon.auth.getSession();
-  if(sessionError||!sessionData?.session?.user){showMessage('Please sign in through the Savannah admin portal first.','error');return;}
+  if(sessionError||!sessionData?.session?.user){showMessage('Please sign in through the Savannah portal first.','error');return;}
   user=sessionData.session.user;
   const {data:profile,error:profileError}=await neon.from('profiles').select('role,account_status').eq('id',user.id).single();
-  if(profileError||profile?.role!=='admin'||profile?.account_status!=='active'){showMessage('VLA Studio is currently restricted to an active Savannah administrator account.','error');return;}
+  if(profileError||!profile||!['admin','annotator'].includes(profile.role)||profile.account_status!=='active'){showMessage('Access denied. Sign in with an active annotator or administrator account.','error');return;}
   await mountShiftTracker({db:neon,user,role:profile.role});
-  const {data:taskRows,error:taskError}=await neon.from('vla_tasks').select('id,project_id,video_title,video_url,duration_seconds,license_info,source_attribution').eq('project_id',(await neon.from('projects').select('id').eq('project_code',taskProjectCode).single()).data.id).limit(1);
-  if(taskError)throw taskError;if(!taskRows?.length)throw new Error('The VLA portfolio task has not been configured.');
-  task=taskRows[0];duration=Number(task.duration_seconds)||65;
-  const {data:docs,error:docError}=await neon.from('vla_annotation_documents').select('id,action_segments,temporal_captions,task_caption,annotation_status,trigger_qa_result,version,qa_feedback').eq('task_id',task.id).limit(1);
-  if(docError)throw docError;if(!docs?.length)throw new Error('The annotation document is missing.');
-  doc=docs[0];segments=Array.isArray(doc.action_segments)?doc.action_segments:[];captions=Array.isArray(doc.temporal_captions)?doc.temporal_captions:[];taskCaption=doc.task_caption||'';
+  let documentRows=[];
+  if(profile.role==='admin'){
+   const {data:projectRow,error:projectError}=await neon.from('projects').select('id').eq('project_code',taskProjectCode).single();
+   if(projectError)throw projectError;
+   const {data:taskRows,error:taskError}=await neon.from('vla_tasks').select('id,project_id,video_title,video_url,duration_seconds,license_info,source_attribution').eq('project_id',projectRow.id).limit(1);
+   if(taskError)throw taskError;if(!taskRows?.length)throw new Error('The VLA portfolio task has not been configured.');
+   task=taskRows[0];
+   const {data:docs,error:docError}=await neon.from('vla_annotation_documents').select('id,task_id,project_id,action_segments,temporal_captions,task_caption,annotation_status,trigger_qa_result,version,qa_feedback,assigned_annotator_id').eq('task_id',task.id).limit(1);
+   if(docError)throw docError;documentRows=docs||[];
+  }else{
+   const {data:docs,error:docError}=await neon.from('vla_annotation_documents').select('id,task_id,project_id,action_segments,temporal_captions,task_caption,annotation_status,trigger_qa_result,version,qa_feedback,assigned_annotator_id').eq('assigned_annotator_id',user.id).order('updated_at',{ascending:false}).limit(1);
+   if(docError)throw docError;documentRows=docs||[];
+   if(!documentRows.length)throw new Error('No VLA task is currently assigned to your account. Your shift can be started, but an assigned task must be available before annotation begins.');
+   const {data:taskRow,error:taskError}=await neon.from('vla_tasks').select('id,project_id,video_title,video_url,duration_seconds,license_info,source_attribution').eq('id',documentRows[0].task_id).single();
+   if(taskError)throw taskError;task=taskRow;
+  }
+  if(!documentRows.length)throw new Error('The annotation document is missing.');
+  doc=documentRows[0];duration=Number(task.duration_seconds)||65;
+  segments=Array.isArray(doc.action_segments)?doc.action_segments:[];captions=Array.isArray(doc.temporal_captions)?doc.temporal_captions:[];taskCaption=doc.task_caption||'';
   $('projectTitle').textContent='Savannah VLA Portfolio Sample 001';$('videoTitle').textContent=task.video_title;$('taskCaption').value=taskCaption;
   video.src=task.video_url;video.addEventListener('loadedmetadata',()=>{if(Number.isFinite(video.duration)&&video.duration>0){duration=video.duration;$('duration').textContent=duration.toFixed(1)+'s';}updatePlayhead();});
   video.addEventListener('timeupdate',updatePlayhead);video.addEventListener('seeked',updatePlayhead);
   renderAll();$('saveState').textContent='Saved · v'+doc.version;
-  $('studio').classList.remove('hide');applySubmissionView();showMessage('Signed in as '+(user.email||'Savannah administrator')+'. Your VLA Internal Hub Workspace is ready.','success');
+  $('studio').classList.remove('hide');applySubmissionView();showMessage('Signed in as '+(user.email||profile.role)+'. Your VLA Internal Hub Workspace is ready.','success');
   if(doc.trigger_qa_result&&Object.keys(doc.trigger_qa_result).length){qaPassed=doc.annotation_status==='trigger_passed';showQa(doc.trigger_qa_result);$('readyForQa').disabled=!qaPassed;}
  }catch(err){showMessage('Unable to open VLA Studio: '+(err.message||'Unknown error'),'error');}
 }
