@@ -2474,7 +2474,7 @@ async function showDashboard(user, forceRefresh=false){
  if(isAnnotator){await loadAnnotatorDashboard(user);return;}
  if(isReviewer){await loadReviewerDashboard(user);return;}
  if(isTeamLead){await loadTeamLeadDashboard(user);return;}
- if(isAdmin){$('clientRequestPanel').classList.add('hidden');try{await loadAdminPanel();}catch(e){message('adminMessage','Unable to load admin projects: '+e.message,'error');}}
+ if(isAdmin){$('clientRequestPanel').classList.add('hidden');try{await loadAdminPanel();await mountPortalShiftStart({db:neon,user,role:'admin',anchorId:'adminPanel',targetId:'adminPanel'});}catch(e){message('adminMessage','Unable to load admin projects: '+e.message,'error');}}
  else {$('adminPanel').classList.add('hidden');$('clientRequestPanel').classList.toggle('hidden',userRole!=='client');if(userRole==='client'){$('requestContactEmail').value=user.email||'';$('requestContactName').value=user.user_metadata?.full_name||user.name||'';try{await loadClientProjectRequests(user);}catch(e){message('clientRequestMessage','Unable to load your project requests: '+e.message,'error');}}}
  let list=[];
  if(isAdmin){
