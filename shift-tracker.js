@@ -87,10 +87,10 @@ export async function mountShiftControls({db,user,role,anchorId='pageMessage',on
  }
  async function refresh(){session=await activeSession(db,user.id);render();}
  async function act(fn){
-  if(busy)return;busy=true;[pause,resume,stop].forEach(b=>b.disabled=true);
+  if(busy)return;busy=true;[start,pause,resume,stop].forEach(b=>b.disabled=true);
   try{await fn();await refresh();}
   catch(error){detail.textContent='Could not update shift: '+(error?.message||'Database error');}
-  finally{busy=false;render();[pause,resume,stop].forEach(b=>b.disabled=false);}
+  finally{busy=false;render();[start,pause,resume,stop].forEach(b=>b.disabled=false);}
  }
  start.addEventListener('click',()=>act(async()=>{
   if(session)return;
