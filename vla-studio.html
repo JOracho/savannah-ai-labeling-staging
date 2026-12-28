@@ -81,7 +81,7 @@ const $=id=>document.getElementById(id);
 const taskProjectCode='SAV-VLA-PORTFOLIO-001';
 const allowedActions=['Reach','Grasp','Lift','Manipulate','Release'];
 const allowedHands=['left','right','both'];
-let user=null,task=null,doc=null,segments=[],captions=[],taskCaption='',duration=65,qaPassed=false,saveTimer=null,dirty=false,shiftStatus=null;
+let user=null,task=null,doc=null,segments=[],captions=[],taskCaption='',duration=65,qaPassed=false,saveTimer=null,dirty=false,shiftStatus=null;let autoAdvanceAfterSubmit=false;
 const isSubmitted=()=>!!doc&&['ready_for_main_qa','approved'].includes(doc.annotation_status);
 const video=$('video');
 function showMessage(text,type){$('pageMessage').textContent=text;$('pageMessage').className='notice'+(type?' '+type:'');}
@@ -199,9 +199,9 @@ async function checkForAnotherTask(){
    if(docError)throw docError;
    const existing=docs&&docs[0];
    const available=!existing || (['draft','trigger_failed','rework'].includes(existing.annotation_status)&&(!existing.assigned_annotator_id||existing.assigned_annotator_id===user.id));
-   if(available){button.dataset.taskId=candidate.id;button.classList.remove('hide');button.disabled=shiftStatus!=='working';$('saveMessage').textContent='This task is submitted. Another VLA task is available when you are ready.';return;}
+   if(available){button.dataset.taskId=candidate.id;button.classList.remove('hide');button.disabled=shiftStatus!=='working';$('saveMessage').textContent='This task is submitted. Another VLA task is available.';if(autoAdvanceAfterSubmit&&shiftStatus==='working'){autoAdvanceAfterSubmit=false;await startAnotherTask();}return;}
   }
-  $('saveMessage').textContent='This task is submitted and read-only. No more tasks are available in the Studio at the moment.';
+  autoAdvanceAfterSubmit=false;$('saveMessage').textContent='This task is submitted and read-only. No more tasks are available in the Studio at the moment.';
  }catch(err){$('saveMessage').textContent='Could not check the task queue: '+(err.message||'Unknown error');}
 }
 async function startAnotherTask(){
@@ -326,7 +326,7 @@ $('readyForQa').addEventListener('click',async()=>{
    .single();
   if(error)throw error;
   if(!data)throw new Error('The database did not confirm the submission.');
-  doc={...doc,...data};qaPassed=true;
+  doc={...doc,...data};qaPassed=true;autoAdvanceAfterSubmit=true;
   $('saveMessage').textContent='Submission successful. Your work is saved and added to the human QA queue.';
   $('saveState').textContent='Submitted · read only';button.textContent='Submitted for QA';applySubmissionView();
  }catch(err){
