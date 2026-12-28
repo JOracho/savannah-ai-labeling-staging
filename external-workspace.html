@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Savannah external annotation workspace launch and shift tracking.">
+<title>External Workspace | Savannah AI Labeling</title>
+<style>
+:root{--green:#183d2b;--green2:#28563d;--gold:#c6a46a;--ivory:#f7f5ef;--ink:#1e2922;--muted:#68736b;--line:#e5e1d7}
+*{box-sizing:border-box}body{margin:0;background:var(--ivory);color:var(--ink);font:15px/1.55 Arial,Helvetica,sans-serif}header{background:var(--green);color:#fff;padding:14px 0}.wrap{width:min(920px,94%);margin:auto}.nav{display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{font-weight:800}.nav a{color:var(--gold);text-decoration:none;font-weight:700}.hero{background:var(--green);color:#fff;padding:28px 0 32px}.eyebrow{color:var(--gold);font-size:11px;font-weight:800;letter-spacing:1.7px;text-transform:uppercase}.hero h1{font: bold 34px Georgia,serif;margin:7px 0}.hero p{color:#e1e9e1;margin:0}.main{padding:22px 0 55px}.panel{background:#fff;border:1px solid var(--line);border-radius:9px;padding:20px;margin:14px 0;box-shadow:0 5px 18px #183d2b0a}.notice{padding:12px 14px;background:#f0eee7;border:1px solid var(--line);border-radius:6px;margin:12px 0}.notice.error{background:#fff0ed;color:#9c3528}.notice.success{background:#edf6ed;color:#245a32}.muted{color:var(--muted);font-size:13px}.btn{display:inline-block;border:1px solid var(--gold);border-radius:5px;padding:11px 16px;background:var(--green);color:#fff;font-weight:700;cursor:pointer}.btn:disabled{opacity:.5;cursor:not-allowed}.btn.secondary{background:#fff;color:var(--green)}.hidden{display:none!important}.meta{padding:12px;background:#faf8f1;border:1px solid var(--line);border-radius:6px;margin:12px 0}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}
+</style>
+</head>
+<body>
+<header><div class="wrap nav"><div class="brand">SAVANNAH AI LABELING</div><a href="client-portal.html?portal=annotator">← Annotator portal</a></div></header>
+<section class="hero"><div class="wrap"><div class="eyebrow">External tool access</div><h1>External workspace launch</h1><p>Start your Savannah shift here, then open your assigned third-party annotation workspace.</p></div></section>
+<main class="wrap main">
+<div id="message" class="notice" role="status">Checking your sign-in and assignment…</div>
+<section id="assignmentPanel" class="panel hidden">
+ <div class="eyebrow">Assigned project</div><h2 id="projectTitle" style="color:var(--green);font: bold 25px Georgia,serif;margin:7px 0">Loading…</h2>
+ <p id="projectMeta" class="muted"></p>
+ <div class="meta"><strong>Before opening the external tool</strong><p class="muted">Start work using the shift controls above. If you take a break or stop your shift, the external launch button will be disabled until you resume or start an eligible shift.</p></div>
+ <div class="actions"><button class="btn" id="openExternal" type="button" disabled>Open assigned external workspace ↗</button><a class="btn secondary" href="client-portal.html?portal=annotator" style="text-decoration:none">Return to assignments</a></div>
+ <p class="muted" style="margin-top:14px">Savannah records your shift start, breaks, resume and stop events. It cannot independently verify clicks, annotations or activity inside a third-party platform. Your external platform may maintain its own activity logs.</p>
+</section>
+</main>
+<script type="module">
+import {createClient,SupabaseAuthAdapter} from 'https://esm.sh/@neondatabase/neon-js@0.9.0-beta';
+import {mountShiftControls} from './shift-tracker.js';
+const AUTH_URL='https://ep-proud-frost-b9l8tcnp.neonauth.c-7.eu-central-1.aws.neon.tech/savannah_staging/auth';
+const DATA_URL='https://ep-proud-frost-b9l8tcnp.apirest.c-7.eu-central-1.aws.neon.tech/savannah_staging/rest/v1';
+const db=createClient({auth:{adapter:SupabaseAuthAdapter(),url:AUTH_URL},dataApi:{url:DATA_URL}});
+const $=id=>document.getElementById(id);
+let launchUrl=null,shiftStatus=null;
+function message(text,type=''){const el=$('message');el.textContent=text;el.className='notice'+(type?' '+type:'');}
+function setLaunchState(status){shiftStatus=status;$('openExternal').disabled=status!=='working'||!launchUrl;}
+$('openExternal').addEventListener('click',()=>{
+ if(shiftStatus!=='working'||!launchUrl)return;
+ window.open(launchUrl,'_blank','noopener,noreferrer');
+});
+async function init(){
+ try{
+  const {data:sessionData,error:sessionError}=await db.auth.getSession();
+  if(sessionError||!sessionData?.session?.user)throw new Error('Sign in through the Savannah annotator portal first.');
+  const user=sessionData.session.user;
+  const {data:profile,error:profileError}=await db.from('profiles').select('role,account_status').eq('id',user.id).single();
+  if(profileError||!profile||profile.account_status!=='active'||profile.role!=='annotator')throw new Error('Only an active assigned annotator can open this workspace.');
+  const assignmentId=new URLSearchParams(location.search).get('assignment');
+  if(!assignmentId)throw new Error('The assignment reference is missing. Return to your portal and open the assigned workspace again.');
+  const {data:assignment,error:assignmentError}=await db.from('project_assignments')
+   .select('id,annotator_user_id,assignment_status,platform,external_task_reference,assignment_workspace_access(access_status),projects(title,project_code,service_type,annotation_workspace_url,external_tool_name,tool_access_mode)')
+   .eq('id',assignmentId).eq('annotator_user_id',user.id).single();
+  if(assignmentError||!assignment)throw new Error('This assignment is not available to your account.');
+  if(!['assigned','accepted','in_progress','rework'].includes(assignment.assignment_status))throw new Error('This assignment is not currently open for annotation.');
+  const project=Array.isArray(assignment.projects)?assignment.projects[0]:assignment.projects;
+  const access=Array.isArray(assignment.assignment_workspace_access)?assignment.assignment_workspace_access[0]:assignment.assignment_workspace_access;
+  if(access&&['pending_invite','blocked'].includes(access.access_status))throw new Error(access.access_status==='blocked'?'External workspace access is blocked. Contact your Team Lead.':'Your individual external workspace invitation is not yet ready. Contact your Team Lead.');
+  const {data:batches,error:batchError}=await db.from('worker_batches').select('id').eq('assignment_id',assignment.id).eq('funding_status','secured').in('batch_status',['open','in_progress']).order('created_at',{ascending:false}).limit(1);
+  if(batchError)throw batchError;
+  if(!batches?.length)throw new Error('This assignment does not have an active funded batch. Workspace access remains locked.');
+  const {data:acceptance,error:acceptanceError}=await db.from('worker_batch_acceptances').select('id').eq('worker_batch_id',batches[0].id).eq('worker_user_id',user.id).maybeSingle();
+  if(acceptanceError)throw acceptanceError;
+  if(!acceptance)throw new Error('Accept the funded batch terms in your annotator portal before opening the external workspace.');
+  const taskReference=(assignment.external_task_reference||'').trim();
+  const workspace=(project?.annotation_workspace_url||'').trim();
+  let candidate='';
+  try{const t=new URL(taskReference);if(t.protocol==='https:')candidate=t.href;}catch(_){}
+  if(!candidate)candidate=workspace;
+  if(!candidate)throw new Error('No external HTTPS workspace URL is configured for this assignment.');
+  const parsed=new URL(candidate);
+  if(parsed.protocol!=='https:'||parsed.username||parsed.password)throw new Error('The configured workspace URL is not a valid secure HTTPS link.');
+  launchUrl=parsed.href;
+  $('projectTitle').textContent=project?.title||'Assigned annotation project';
+  $('projectMeta').textContent=(project?.project_code?project.project_code+' · ':'')+(project?.service_type||assignment.platform||'External annotation')+' · '+(project?.external_tool_name||assignment.platform||'External tool');
+  $('assignmentPanel').classList.remove('hidden');
+  await mountShiftControls({db,user,role:'annotator',anchorId:'message',onStatusChange:setLaunchState});
+  message('Assignment verified. Start your shift above, then open the external workspace.','success');
+ }catch(error){message(error?.message||'Unable to open the external workspace.','error');}
+}
+init();
+</script>
+</body>
+</html>
