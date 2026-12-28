@@ -40,7 +40,7 @@ export async function mountPortalShiftStart({db,user,role,anchorId,targetId,task
     if(error){session=await activeSession(db,user.id);if(!session)throw error;}
     else if(!data?.id)throw new Error('The database did not confirm shift start.');
    }
-   await render();target.scrollIntoView({behavior:'smooth',block:'start'});
+   await render();if(role==='annotator'){window.location.href='vla-studio.html';return;}target.scrollIntoView({behavior:'smooth',block:'start'});
   }catch(error){detail.textContent='Could not start your shift: '+(error?.message||'Database error');}
   finally{busy=false;start.disabled=false;}
  }
