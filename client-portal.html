@@ -48,7 +48,7 @@ textarea{display:block;width:100%;min-height:130px;padding:13px;border:1px solid
       <label for="requestCompany">Company (optional)</label><input id="requestCompany" maxlength="160" autocomplete="organization">
       <label for="requestProjectTitle">Project name</label><input id="requestProjectTitle" maxlength="160" required placeholder="e.g. Road-scene LiDAR cuboid annotation">
       <label for="requestServiceType">Annotation service</label><select id="requestServiceType" required style="width:100%;padding:12px;border:1px solid #d7d9d2;border-radius:4px;font:inherit">
-        <option value="">Choose a service</option><option>Image Annotation</option><option>Video Annotation</option><option>Bounding Box Annotation</option><option>Polygon Annotation</option><option>Semantic Segmentation</option><option>LiDAR / 3D Point Cloud Annotation</option><option>Object Tracking</option><option>Content Moderation</option><option>LLM Data Annotation &amp; Evaluation</option><option>RLHF / Human Preference Ranking</option><option>Data Quality Assurance</option><option>Other</option></select>
+        <option value="">Choose a service</option><option>Image Annotation</option><option>Video Annotation</option><option>2D Bounding Box Annotation</option><option>Keypoint Annotation</option><option>Polygon Annotation</option><option>Instance Segmentation</option><option>Semantic Segmentation</option><option>LiDAR / 3D Point Cloud Annotation</option><option>Object Tracking</option><option>Content Moderation</option><option>LLM Data Annotation &amp; Evaluation</option><option>RLHF / Human Preference Ranking</option><option>Data Quality Assurance</option><option>Other</option></select>
       <label for="requestDataType">Data format or type</label><input id="requestDataType" maxlength="160" placeholder="e.g. PCD, KITTI .bin, images, MP4, JSON">
       <label for="requestVolume">Estimated volume</label><input id="requestVolume" maxlength="160" placeholder="e.g. 10,000 frames, 250,000 objects">
       <label for="requestDeadline">Target deadline (optional)</label><input id="requestDeadline" type="date">
@@ -80,6 +80,17 @@ textarea{display:block;width:100%;min-height:130px;padding:13px;border:1px solid
       <p class="muted">Open Savannah's native VLA editor for the internal shirt-folding portfolio sample. This workspace saves timestamped action segments and temporal captions to the staging database and runs Trigger QA.</p>
       <a class="tool-link" href="vla-studio.html">Open Savannah VLA Studio ↗</a>
       <a class="tool-link" style="margin-left:14px" href="vla-qa-studio.html">Open VLA QA Studio ↗</a>
+    </section>
+    <section class="subpanel" style="margin:18px 0;border-left:4px solid #28563d">
+      <h3 style="color:var(--green);font: bold 24px Georgia,serif;margin:0 0 6px">2D Annotation Workspace</h3>
+      <p class="muted">Use CVAT for image-based 2D annotation projects. Supported task types include bounding boxes, keypoints, polygons and instance segmentation. Create the project and labels in CVAT, then allocate annotators and QA there until Savannah's CVAT assignment, import and QA integration is completed.</p>
+      <ul class="muted" style="margin:8px 0 14px;padding-left:20px">
+        <li>Bounding boxes: object detection and localization.</li>
+        <li>Keypoints: landmarks, pose and object-part points.</li>
+        <li>Instance segmentation: a separate mask for each object instance.</li>
+      </ul>
+      <a class="tool-link" href="https://app.cvat.ai/" target="_blank" rel="noopener noreferrer">Open CVAT 2D Workspace ↗</a>
+      <p class="hint" style="margin-top:10px">CVAT opens in its own workspace. Savannah does not store CVAT passwords or API keys, and 2D task status is not yet synchronized back into this portal.</p>
     </section>
     <section class="subpanel" style="margin:18px 0">
       <h3 style="color:var(--green);font: bold 24px Georgia,serif;margin:0 0 6px">Client updates and messages</h3>
