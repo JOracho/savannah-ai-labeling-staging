@@ -466,7 +466,6 @@ window.SAVANNAH_AUTH_MODE = 'login';
 })();
 </script>
 <script type="module">
-import { mountPortalShiftStart } from './shift-tracker.js';
 try {
 let createClient, SupabaseAuthAdapter, createAuthClient;
 try {
@@ -1391,13 +1390,7 @@ async function loadAnnotatorDashboard(user){
   $('annotatorActiveCount').textContent=assignments.filter(a=>['accepted','in_progress','rework'].includes(a.assignment_status)).length;
   $('annotatorSubmittedCount').textContent=assignments.filter(a=>['submitted','review'].includes(a.assignment_status)).length;
   const root=$('annotatorAssignments');root.replaceChildren();
-  await mountPortalShiftStart({db:neon,user,role:'annotator',anchorId:'annotatorDashboard',targetId:'annotatorAssignments',taskLoader:async()=>{
-    const {data:doc,error}=await neon.from('vla_annotation_documents').select('id,task_id,annotation_status,updated_at').eq('assigned_annotator_id',user.id).order('updated_at',{ascending:false}).limit(1).maybeSingle();
-    if(error)throw error;if(!doc)return null;
-    const {data:task,error:taskError}=await neon.from('vla_tasks').select('video_title,duration_seconds').eq('id',doc.task_id).maybeSingle();
-    if(taskError)throw taskError;
-    return {title:task?.video_title||'Savannah VLA task',detail:'Assigned video-action annotation · '+(Number(task?.duration_seconds)||0).toFixed(1)+' seconds. Start your shift above, then open this task.',status:doc.annotation_status,href:'vla-studio.html',linkLabel:'Open VLA task ↗'};
-  }});
+
   if(!assignments.length){
     const empty=document.createElement('article');empty.className='panel';
     const h=document.createElement('h3');h.textContent='No assignments yet';h.style.color='var(--green)';
@@ -2322,13 +2315,7 @@ async function loadReviewerDashboard(user){
  $('annotatorDashboard').classList.add('hidden');
  $('reviewerPanel').classList.remove('hidden');
  const root=$('reviewerQueue');root.replaceChildren();
- await mountPortalShiftStart({db:neon,user,role:'reviewer',anchorId:'reviewerPanel',targetId:'reviewerQueue',taskLoader:async()=>{
-  const {data:docs,error}=await neon.from('vla_annotation_documents').select('id,task_id,annotation_status,submitted_at').eq('annotation_status','ready_for_main_qa').order('submitted_at',{ascending:true});
-  if(error)throw error;
-  const first=docs?.[0];let title='VLA QA queue';
-  if(first){const {data:task,error:taskError}=await neon.from('vla_tasks').select('video_title').eq('id',first.task_id).maybeSingle();if(taskError)throw taskError;title=task?.video_title||title;}
-  return {title,detail:(docs?.length||0)+' VLA submission(s) waiting for human QA. Start your shift above, then open the reviewer workspace.',status:'ready_for_main_qa',href:'vla-qa-studio.html',linkLabel:'Open VLA QA queue ↗'};
- }});
+
  const {data,error}=await supabase.functions.invoke('manage-annotators',{body:{action:'list_review_queue'}});
  if(error)throw error;
  if(!data?.success)throw new Error(data?.error||'Unable to load the review queue.');
@@ -2481,7 +2468,7 @@ async function showDashboard(user, forceRefresh=false){
  if(isAnnotator){await loadAnnotatorDashboard(user);return;}
  if(isReviewer){await loadReviewerDashboard(user);return;}
  if(isTeamLead){await loadTeamLeadDashboard(user);return;}
- if(isAdmin){$('clientRequestPanel').classList.add('hidden');try{await loadAdminPanel();await mountPortalShiftStart({db:neon,user,role:'admin',anchorId:'adminPanel',targetId:'adminPanel'});}catch(e){message('adminMessage','Unable to load admin projects: '+e.message,'error');}}
+ if(isAdmin){$('clientRequestPanel').classList.add('hidden');try{await loadAdminPanel();}catch(e){message('adminMessage','Unable to load admin projects: '+e.message,'error');}}
  else {$('adminPanel').classList.add('hidden');$('clientRequestPanel').classList.toggle('hidden',userRole!=='client');if(userRole==='client'){$('requestContactEmail').value=user.email||'';$('requestContactName').value=user.user_metadata?.full_name||user.name||'';try{await loadClientProjectRequests(user);}catch(e){message('clientRequestMessage','Unable to load your project requests: '+e.message,'error');}}}
  let list=[];
  if(isAdmin){
