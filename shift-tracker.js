@@ -1,6 +1,7 @@
 const ACTIVE_STATUSES=['working','on_break'];
 const primaryStyle='border:1px solid #c6a46a;border-radius:5px;padding:9px 14px;font-weight:700;cursor:pointer;background:#183d2b;color:#fff';
 const secondaryStyle='border:1px solid #c6a46a;border-radius:5px;padding:9px 14px;font-weight:700;cursor:pointer;background:#fff;color:#183d2b';
+function sessionRole(role){return role==='qa'?'reviewer':role;}
 function makeButton(label,primary=false){const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText=primary?primaryStyle:secondaryStyle;return b;}
 function formatSeconds(value){const n=Math.max(0,Math.floor(Number(value)||0));return [Math.floor(n/3600),Math.floor(n%3600/60),n%60].map(x=>String(x).padStart(2,'0')).join(':');}
 function activeWorkSeconds(session){if(!session)return 0;const elapsed=Math.max(0,Math.floor((Date.now()-new Date(session.started_at).getTime())/1000));const breaks=Number(session.total_break_seconds||0)+(session.status==='on_break'&&session.break_started_at?Math.max(0,Math.floor((Date.now()-new Date(session.break_started_at).getTime())/1000)):0);return Math.max(0,elapsed-breaks);}
@@ -36,7 +37,7 @@ export async function mountPortalShiftStart({db,user,role,anchorId,targetId,task
   if(busy)return;busy=true;start.disabled=true;
   try{
    if(!session){
-    const {data,error}=await db.from('studio_shift_sessions').insert({user_id:user.id,studio_role:role,status:'working'}).select('id').single();
+    const {data,error}=await db.from('studio_shift_sessions').insert({user_id:user.id,studio_role:sessionRole(role),status:'working'}).select('id').single();
     if(error){session=await activeSession(db,user.id);if(!session)throw error;}
     else if(!data?.id)throw new Error('The database did not confirm shift start.');
    }
@@ -94,7 +95,7 @@ export async function mountShiftControls({db,user,role,anchorId='pageMessage',on
  }
  start.addEventListener('click',()=>act(async()=>{
   if(session)return;
-  const {data,error}=await db.from('studio_shift_sessions').insert({user_id:user.id,studio_role:role,status:'working'}).select('id').single();
+  const {data,error}=await db.from('studio_shift_sessions').insert({user_id:user.id,studio_role:sessionRole(role),status:'working'}).select('id').single();
   if(error){const current=await activeSession(db,user.id);if(current){session=current;return;}throw error;}
   if(!data?.id)throw new Error('The database did not confirm shift start.');
   ended=false;
