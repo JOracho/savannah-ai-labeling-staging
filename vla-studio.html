@@ -32,11 +32,11 @@ header{background:var(--green);color:#fff;padding:13px 0}.wrap{width:min(1440px,
     <section class="panel">
       <h2>Video reference</h2>
       <div class="video-wrap"><video id="video" controls preload="metadata" playsinline></video></div>
-      <div class="video-meta"><span class="muted">Playhead: <strong id="playhead">00:00.0</strong></span><span class="muted">Duration: <strong id="duration">65.0s (expected)</strong></span></div>
+      <div class="video-meta"><span class="muted">Playhead: <strong id="playhead">00:00.000</strong></span><span class="muted">Frame: <strong id="currentFrame">0</strong></span><span class="muted">Frame rate: <strong id="frameRateDisplay">Measuring…</strong></span><span class="muted">Duration: <strong id="duration">65.0s (expected)</strong></span></div>
       <div class="controls"><button class="btn secondary" id="stepBack" type="button">−1 frame</button><button class="btn secondary" id="stepForward" type="button">+1 frame</button><button class="btn secondary" id="pauseVideo" type="button">Pause</button></div>
       <div class="section">
         <h3>Annotation timeline</h3>
-        <p class="muted">Select an action or caption to jump the video to its start time. You can use the playhead buttons in each editor to capture exact timestamps.</p>
+        <p class="muted">Frame numbers are zero-based. Start and end boundaries show both the frame index and timestamp. Timestamps are stored to millisecond precision; distinct actions may fall within the same two-decimal display interval.</p>
         <div id="timelineList" class="list"><p class="muted">No annotations yet.</p></div>
       </div>
       <p class="footer-note">Source: AxonData, Human Movement POV Dataset for Robotics, IMG_007.mp4. Confirm the dataset card's current licence and required attribution before publishing this sample externally.</p>
@@ -51,8 +51,8 @@ header{background:var(--green);color:#fff;padding:13px 0}.wrap{width:min(1440px,
         <h2>Record the next action</h2>
         <p class="muted">The blank annotation box stays below your saved actions. Set the next start and end, choose the action and hand, then describe what you see. Savannah creates the matching temporal caption automatically.</p>
         <div class="form-grid">
-          <div><label for="segmentStart">Start time (seconds)</label><input id="segmentStart" type="number" min="0" step="0.01" value="0"></div>
-          <div><label for="segmentEnd">End time (seconds)</label><input id="segmentEnd" type="number" min="0" step="0.01" value="1"></div>
+          <div><label for="segmentStart">Start time (seconds)</label><input id="segmentStart" type="number" min="0" step="0.001" value="0"><p class="muted" id="segmentStartFrame">Frame 0 · 00:00.000</p></div>
+          <div><label for="segmentEnd">End time (seconds)</label><input id="segmentEnd" type="number" min="0" step="0.001" value="1"><p class="muted" id="segmentEndFrame">Frame 30 · 00:01.000</p></div>
         </div>
         <div class="controls"><button class="btn secondary small-btn" id="setSegmentStart" type="button">Set start to current video time</button><button class="btn secondary small-btn" id="setSegmentEnd" type="button">Set end to current video time</button></div>
         <div class="form-grid">
@@ -91,20 +91,25 @@ const taskProjectCode='SAV-VLA-PORTFOLIO-001';
 const allowedActions=['Reach','Grasp','Lift','Manipulate','Release'];
 const allowedHands=['left','right','both'];
 let user=null,task=null,doc=null,segments=[],captions=[],taskCaption='',duration=65,qaPassed=false,saveTimer=null,dirty=false,shiftStatus=null;let autoAdvanceAfterSubmit=false;
+let frameRate=30,frameRateMeasured=false,frameDeltas=[],lastVideoFrameMediaTime=null;
 const isSubmitted=()=>!!doc&&['ready_for_main_qa','approved'].includes(doc.annotation_status);
 const video=$('video');
 function showMessage(text,type){$('pageMessage').textContent=text;$('pageMessage').className='notice'+(type?' '+type:'');}
-function fmt(sec){sec=Math.max(0,Number(sec)||0);const m=Math.floor(sec/60),s=(sec%60).toFixed(2).padStart(5,'0');return String(m).padStart(2,'0')+':'+s;}
+function fmt(sec){sec=Math.max(0,Number(sec)||0);const m=Math.floor(sec/60),s=(sec%60).toFixed(3).padStart(6,'0');return String(m).padStart(2,'0')+':'+s;}
+function frameAt(sec){return Math.max(0,Math.round((Number(sec)||0)*frameRate));}
+function frameStep(){return 1/frameRate;}
 function current(){return Number(video.currentTime)||0;}
 function markDirty(){if(isSubmitted())return;dirty=true;qaPassed=false;$('readyForQa').disabled=true;$('qaOutput').replaceChildren();$('saveState').textContent='Unsaved changes';$('saveMessage').textContent='Changes will be saved automatically.';if(saveTimer)clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveDocument(false),1400);}
-function updatePlayhead(){$('playhead').textContent=fmt(current());}
+function updateBoundaryReadouts(){const a=Number($('segmentStart').value)||0,b=Number($('segmentEnd').value)||0;$('segmentStartFrame').textContent='Frame '+frameAt(a)+' · '+fmt(a);$('segmentEndFrame').textContent='Frame '+frameAt(b)+' · '+fmt(b);}
+function updatePlayhead(){const t=current();$('playhead').textContent=fmt(t);$('currentFrame').textContent=String(frameAt(t));updateBoundaryReadouts();}
+function observeVideoFrames(){if(typeof video.requestVideoFrameCallback!=='function'){$('frameRateDisplay').textContent='30 fps fallback';return;}const cb=(now,meta)=>{const t=Number(meta.mediaTime);if(Number.isFinite(t)&&lastVideoFrameMediaTime!==null){const d=t-lastVideoFrameMediaTime;if(d>0.001&&d<0.25){frameDeltas.push(d);if(frameDeltas.length>120)frameDeltas.shift();if(frameDeltas.length>=12){const sorted=[...frameDeltas].sort((x,y)=>x-y);const median=sorted[Math.floor(sorted.length/2)];if(median>0){frameRate=1/median;frameRateMeasured=true;$('frameRateDisplay').textContent=frameRate.toFixed(3)+' fps (measured)';}}}}if(Number.isFinite(t))lastVideoFrameMediaTime=t;video.requestVideoFrameCallback(cb);};video.requestVideoFrameCallback(cb);}
 function seek(t){video.currentTime=Math.max(0,Math.min(duration,Number(t)||0));updatePlayhead();}
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
 function renderSegments(){
  const list=$('segmentsList');list.replaceChildren();
  segments.forEach((s,i)=>{
   const card=el('article','item'+(s.id===selectedSegment?' active':''));
-  const head=el('div','item-head');head.append(el('strong','',s.label+' · '+s.hand),el('span','tag',fmt(s.start)+'–'+fmt(s.end)));card.append(head);
+  const head=el('div','item-head');head.append(el('strong','',s.label+' · '+s.hand),el('span','tag','F'+frameAt(s.start)+'–F'+frameAt(s.end)+' · '+fmt(s.start)+'–'+fmt(s.end)));card.append(head);
   if(s.note)card.append(el('p','',s.note));
   const actions=el('div','item-actions');const jump=el('button','btn secondary small-btn','Play interval');jump.type='button';jump.addEventListener('click',()=>{selectedSegment=s.id;seek(s.start);renderAll();});
   if(!isSubmitted()){const remove=el('button','btn danger small-btn','Delete');remove.type='button';remove.addEventListener('click',()=>{if(isSubmitted())return;segments=segments.filter(x=>x.id!==s.id);captions=captions.map(c=>c.segmentId===s.id?{...c,segmentId:''}:c);if(selectedSegment===s.id)selectedSegment='';renderAll();markDirty();});actions.append(remove);}
@@ -127,7 +132,7 @@ function renderCaptions(){
 }
 function renderTimeline(){
  const list=$('timelineList');list.replaceChildren();
- const items=segments.map(s=>{const caption=captions.find(c=>c.segmentId===s.id);return {kind:'Action',start:s.start,end:s.end,label:s.label+' · '+s.hand+(caption?' · '+caption.text:'')};}).sort((a,b)=>a.start-b.start);
+ const items=segments.map(s=>{const caption=captions.find(c=>c.segmentId===s.id);return {kind:'Action',start:s.start,end:s.end,label:'F'+frameAt(s.start)+'–F'+frameAt(s.end)+' · '+s.label+' · '+s.hand+(caption?' · '+caption.text:'')};}).sort((a,b)=>a.start-b.start);
  if(!items.length){list.append(el('p','muted','No annotations yet.'));return;}
  items.forEach(item=>{const row=el('button','btn secondary small-btn',item.kind+' · '+fmt(item.start)+'–'+fmt(item.end)+' · '+item.label);row.type='button';row.style.textAlign='left';row.addEventListener('click',()=>seek(item.start));list.append(row);});
 }
@@ -186,12 +191,12 @@ function validate(){
  segments.forEach((s,i)=>{
   if(!allowedActions.includes(s.label))errors.push('Action '+(i+1)+' has an invalid label.');
   if(!allowedHands.includes(s.hand))errors.push('Action '+(i+1)+' has an invalid hand assignment.');
-  if(!Number.isFinite(Number(s.start))||!Number.isFinite(Number(s.end))||s.start<0||s.end<=s.start||s.end>duration)errors.push('Action '+(i+1)+' has invalid timestamps.');
+  if(!Number.isFinite(Number(s.start))||!Number.isFinite(Number(s.end))||s.start<0||s.end-s.start<0.001||s.end>duration)errors.push('Action '+(i+1)+' has invalid timestamps.');
   const linked=captions.some(c=>c.segmentId===s.id);
   if(!linked)errors.push('Action '+(i+1)+' ('+s.label+') has no linked temporal caption.');
  });
  captions.forEach((c,i)=>{
-  if(!Number.isFinite(Number(c.start))||!Number.isFinite(Number(c.end))||c.start<0||c.end<=c.start||c.end>duration)errors.push('Caption '+(i+1)+' has invalid timestamps.');
+  if(!Number.isFinite(Number(c.start))||!Number.isFinite(Number(c.end))||c.start<0||c.end-c.start<0.001||c.end>duration)errors.push('Caption '+(i+1)+' has invalid timestamps.');
   if(!c.text||c.text.trim().length<8)errors.push('Caption '+(i+1)+' is missing or too short.');
   if(c.segmentId&&!segments.some(s=>s.id===c.segmentId))errors.push('Caption '+(i+1)+' links to an action that no longer exists.');
  });
@@ -295,15 +300,15 @@ async function initialise(){
   doc=documentRows[0];duration=Number(task.duration_seconds)||65;
   segments=Array.isArray(doc.action_segments)?doc.action_segments:[];captions=Array.isArray(doc.temporal_captions)?doc.temporal_captions:[];taskCaption=doc.task_caption||'';
   $('projectTitle').textContent='Savannah VLA Portfolio Sample 001';$('videoTitle').textContent=task.video_title;$('taskCaption').value=taskCaption;
-  video.src=task.video_url;video.addEventListener('loadedmetadata',()=>{if(Number.isFinite(video.duration)&&video.duration>0){duration=video.duration;$('duration').textContent=duration.toFixed(1)+'s';}updatePlayhead();});
+  video.src=task.video_url;video.addEventListener('loadedmetadata',()=>{if(Number.isFinite(video.duration)&&video.duration>0){duration=video.duration;$('duration').textContent=duration.toFixed(1)+'s';}updatePlayhead();observeVideoFrames();});
   video.addEventListener('timeupdate',updatePlayhead);video.addEventListener('seeked',updatePlayhead);
   renderAll();$('saveState').textContent='Saved · v'+doc.version;
   $('studio').classList.remove('hide');applySubmissionView();showMessage('Signed in as '+(user.email||profile.role)+'. Your VLA Internal Hub Workspace is ready.','success');
   if(doc.trigger_qa_result&&Object.keys(doc.trigger_qa_result).length){qaPassed=doc.annotation_status==='trigger_passed';showQa(doc.trigger_qa_result);$('readyForQa').disabled=!qaPassed;}
  }catch(err){showMessage('Unable to open VLA Studio: '+(err.message||'Unknown error'),'error');}
 }
-$('setSegmentStart').addEventListener('click',()=>{$('segmentStart').value=current().toFixed(2);});
-$('setSegmentEnd').addEventListener('click',()=>{$('segmentEnd').value=current().toFixed(2);});
+$('setSegmentStart').addEventListener('click',()=>{$('segmentStart').value=current().toFixed(3);updateBoundaryReadouts();});
+$('setSegmentEnd').addEventListener('click',()=>{$('segmentEnd').value=current().toFixed(3);updateBoundaryReadouts();});
 function makeId(){
  if(globalThis.crypto&&typeof globalThis.crypto.randomUUID==='function')return globalThis.crypto.randomUUID();
  return 'vla-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12);
@@ -312,17 +317,17 @@ $('addSegment').addEventListener('click',(event)=>{
  event.preventDefault();
  try{
   const start=Number($('segmentStart').value),end=Number($('segmentEnd').value),text=$('captionText').value.trim();
-  if(!Number.isFinite(start)||!Number.isFinite(end)||start<0||end<=start||end>duration){$('saveMessage').textContent='Enter a valid start and end time within the video.';return;}
+  if(!Number.isFinite(start)||!Number.isFinite(end)||start<0||end-start<0.001||end>duration){$('saveMessage').textContent='Enter a valid start and end time within the video.';return;}
   if(text.length<8){$('saveMessage').textContent='Add a short description of what happens during this action (at least 8 characters).';return;}
-  const s={id:makeId(),start,end,label:$('actionLabel').value,hand:$('handLabel').value,note:text};
-  const caption={id:makeId(),start,end,segmentId:s.id,text};
+  const s={id:makeId(),start,end,start_frame:frameAt(start),end_frame:frameAt(end),frame_rate:frameRate,timestamp_precision:3,label:$('actionLabel').value,hand:$('handLabel').value,note:text};
+  const caption={id:makeId(),start,end,start_frame:frameAt(start),end_frame:frameAt(end),segmentId:s.id,text};
   segments.push(s);captions.push(caption);
   segments.sort((a,b)=>a.start-b.start);captions.sort((a,b)=>a.start-b.start);
   selectedSegment=s.id;
   // Prepare a clean editor for the next action while keeping the saved card available below.
   $('captionText').value='';
-  $('segmentStart').value=end.toFixed(2);
-  $('segmentEnd').value=Math.min(duration,Math.max(end+1,end+0.01)).toFixed(2);
+  $('segmentStart').value=end.toFixed(3);
+  $('segmentEnd').value=Math.min(duration,Math.max(end+1/frameRate,end+0.001)).toFixed(3);updateBoundaryReadouts();
   $('actionLabel').value='Reach';
   $('handLabel').value='right';
   renderAll();
@@ -337,6 +342,7 @@ $('addSegment').addEventListener('click',(event)=>{
 });
 
 $('taskCaption').addEventListener('input',()=>{taskCaption=$('taskCaption').value;markDirty();});
+$('segmentStart').addEventListener('input',updateBoundaryReadouts);$('segmentEnd').addEventListener('input',updateBoundaryReadouts);
 $('saveProgress').addEventListener('click',()=>saveDocument(true));
 $('runTriggerQa').addEventListener('click',runQa);
 $('readyForQa').addEventListener('click',async()=>{
@@ -368,10 +374,10 @@ $('readyForQa').addEventListener('click',async()=>{
 $('startAnotherTask').addEventListener('click',startAnotherTask);
 $('checkNewTasks').addEventListener('click',refreshNoJobs);
 $('exportJson').addEventListener('click',()=>{
- const data=collect();data.exported_at=new Date().toISOString();const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+ const data=collect();data.frame_rate=frameRate;data.frame_rate_measured=frameRateMeasured;data.timestamp_precision_seconds=0.001;data.exported_at=new Date().toISOString();const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='savannah-vla-portfolio-001-annotations.json';a.click();URL.revokeObjectURL(url);
 });
-$('stepBack').addEventListener('click',()=>seek(current()-1/30));$('stepForward').addEventListener('click',()=>seek(current()+1/30));$('pauseVideo').addEventListener('click',()=>video.pause());
+$('stepBack').addEventListener('click',()=>seek(current()-frameStep()));$('stepForward').addEventListener('click',()=>seek(current()+frameStep()));$('pauseVideo').addEventListener('click',()=>video.pause());
 initialise();
 </script>
 </body>
