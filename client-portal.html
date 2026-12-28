@@ -57,7 +57,7 @@ textarea{display:block;width:100%;min-height:130px;padding:13px;border:1px solid
       <label for="requestFiles">Upload project files (optional)</label>
       <input id="requestFiles" type="file" multiple accept=".zip,.tar,.tar.gz,.gz,.pcd,.bin,.png,.jpg,.jpeg,.webp,.mp4,.json,.csv,.pdf,.txt">
       <p class="hint">Up to 10 files, 50 MB each and 150 MB total. Accepted: ZIP, TAR, GZ, PCD, BIN, PNG, JPG, WEBP, MP4, JSON, CSV, PDF and TXT. Files are stored privately and sent to Savannah administration.</p>
-      <label for="requestToolPreference">Preferred annotation workspace</label><select id="requestToolPreference" required style="width:100%;padding:12px;border:1px solid #d7d9d2;border-radius:4px;font:inherit"><option value="Savannah-managed workspace (Supervisely or CVAT)">Savannah-managed workspace (Supervisely or CVAT)</option><option value="Client-owned workspace (BYOT)">Client-owned workspace (BYOT)</option><option value="Discuss with Savannah">Discuss with Savannah</option></select>
+      <label for="requestToolPreference">Preferred annotation workspace</label><select id="requestToolPreference" required style="width:100%;padding:12px;border:1px solid #d7d9d2;border-radius:4px;font:inherit"><option value="Savannah Native Studio">Savannah Native Studio</option><option value="Savannah-managed external workspace (Supervisely or CVAT)">Savannah-managed external workspace (Supervisely or CVAT)</option><option value="Client-owned workspace (BYOT)">Client-owned workspace (BYOT)</option><option value="Discuss with Savannah">Discuss with Savannah</option></select>
       <label for="requestBrief">Project brief, annotation instructions and quality requirements</label><textarea id="requestBrief" rows="4" maxlength="5000" required style="width:100%;padding:12px;border:1px solid #d7d9d2;border-radius:4px;font:inherit" placeholder="Describe the task, object classes, labeling rules, expected output and quality requirements."></textarea>
       <button class="btn" id="submitClientProjectRequest" type="submit" style="margin-top:16px">Submit project request</button>
     </form>
@@ -82,15 +82,19 @@ textarea{display:block;width:100%;min-height:130px;padding:13px;border:1px solid
       <a class="tool-link" style="margin-left:14px" href="vla-qa-studio.html">Open VLA QA Studio ↗</a>
     </section>
     <section class="subpanel" style="margin:18px 0;border-left:4px solid #28563d">
-      <h3 style="color:var(--green);font: bold 24px Georgia,serif;margin:0 0 6px">2D Annotation Workspace</h3>
-      <p class="muted">Use CVAT for image-based 2D annotation projects. Supported task types include bounding boxes, keypoints, polygons and instance segmentation. Create the project and labels in CVAT, then allocate annotators and QA there until Savannah's CVAT assignment, import and QA integration is completed.</p>
+      <h3 style="color:var(--green);font: bold 24px Georgia,serif;margin:0 0 6px">Native 2D Annotation Studio</h3>
+      <p class="muted">Savannah's independent 2D editor is the primary native workspace. The first staging build supports bounding boxes, keypoints, instance polygons, annotation saving, task assignment, submission and QA/rework.</p>
       <ul class="muted" style="margin:8px 0 14px;padding-left:20px">
         <li>Bounding boxes: object detection and localization.</li>
         <li>Keypoints: landmarks, pose and object-part points.</li>
-        <li>Instance segmentation: a separate mask for each object instance.</li>
+        <li>Instance polygons: object-level outlines; raster mask export is a later enhancement.</li>
       </ul>
-      <a class="tool-link" href="https://app.cvat.ai/" target="_blank" rel="noopener noreferrer">Open CVAT 2D Workspace ↗</a>
-      <p class="hint" style="margin-top:10px">CVAT opens in its own workspace. Savannah does not store CVAT passwords or API keys, and 2D task status is not yet synchronized back into this portal.</p>
+      <a class="tool-link" href="2d-studio.html">Open Native 2D Studio ↗</a>
+      <h4 style="margin:18px 0 5px;color:var(--green)">Optional external tools and client BYOT</h4>
+      <p class="muted">CVAT and Supervisely remain optional alternatives. Clients may also use their own supported annotation workspace. Do not enter client passwords or API keys in Savannah.</p>
+      <a class="tool-link" href="https://app.cvat.ai/" target="_blank" rel="noopener noreferrer">Open CVAT ↗</a>
+      <a class="tool-link" style="margin-left:8px" href="https://app.supervisely.com/" target="_blank" rel="noopener noreferrer">Open Supervisely ↗</a>
+      <p class="hint" style="margin-top:10px">The native 2D editor is in staging. Image tasks currently use an HTTPS image URL; private dataset uploads, pixel-mask painting and COCO export are not yet implemented.</p>
     </section>
     <section class="subpanel" style="margin:18px 0">
       <h3 style="color:var(--green);font: bold 24px Georgia,serif;margin:0 0 6px">Client updates and messages</h3>
