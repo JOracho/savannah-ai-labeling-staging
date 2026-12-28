@@ -28,7 +28,7 @@ const DATA_URL='https://ep-proud-frost-b9l8tcnp.apirest.c-7.eu-central-1.aws.neo
 const db=createClient({auth:{adapter:SupabaseAuthAdapter(),url:AUTH_URL},dataApi:{url:DATA_URL}}),$=id=>document.getElementById(id);
 let user,role,task,doc,items=[],tool='bbox',drawing=null,poly=[],selected=null,qaDoc,qaTask,shiftStatus='working',previewMode=false;
 const HAND_LANDMARKS=['Thumb_Base','Thumb_Middle','Thumb_Distal','Thumb_Tip','Index_Base','Index_Middle','Index_Distal','Index_Tip','Middle_Base','Middle_Middle','Middle_Distal','Middle_Tip','Ring_Base','Ring_Middle','Ring_Distal','Ring_Tip','Pinky_Base','Pinky_Middle','Pinky_Distal','Pinky_Tip','Wrist'];
-const HAND_CHAINS=[['Thumb_Base','Thumb_Middle','Thumb_Distal','Thumb_Tip'],['Index_Base','Index_Middle','Index_Distal','Index_Tip'],['Middle_Base','Middle_Middle','Middle_Distal','Middle_Tip'],['Ring_Base','Ring_Middle','Ring_Distal','Ring_Tip'],['Pinky_Base','Pinky_Middle','Pinky_Distal','Pinky_Tip']];
+const HAND_CHAINS=[['Thumb_Base','Thumb_Middle','Thumb_Distal','Thumb_Tip'],['Index_Base','Index_Middle','Index_Distal','Index_Tip'],['Middle_Base','Middle_Middle','Middle_Distal','Middle_Tip'],['Ring_Base','Ring_Middle','Ring_Distal','Ring_Tip'],['Pinky_Base','Pinky_Middle','Pinky_Distal','Pinky_Tip'],['Wrist','Thumb_Base'],['Wrist','Index_Base'],['Wrist','Middle_Base'],['Wrist','Ring_Base'],['Wrist','Pinky_Base']];
 function msg(t,k=''){ $('message').textContent=t;$('message').className='notice '+k; }
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
 function uid(){return crypto.randomUUID();}
