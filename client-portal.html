@@ -2403,7 +2403,7 @@ async function loadReviewerDashboard(user){
   const tool=isByot?(project.external_tool_name||project.annotation_tool||'Client-owned tool'):(project?.annotation_tool||'Tool not specified');
   detail.textContent=(person.full_name?person.full_name+' · ':'')+(person.email||'Annotator')+' · '+(project?.service_type||'Annotation')+' · '+tool+' · '+item.assignment_status.replaceAll('_',' ');
   card.append(heading,detail);
-  if(project?.annotation_workspace_url){
+  if(project?.annotation_workspace_url||/^https:\/\//i.test(item.external_task_reference||'')){
    const link=document.createElement('a');link.href='external-workspace.html?assignment='+encodeURIComponent(item.id)+'&mode=qa';link.textContent='Open external QA workspace';link.className='tool-link';card.append(link);
    const note=document.createElement('p');note.className='hint';note.textContent='Start your QA shift in Savannah before opening the external annotation platform.';card.append(note);
   }
