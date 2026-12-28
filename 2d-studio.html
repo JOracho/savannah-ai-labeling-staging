@@ -61,7 +61,9 @@ $('overlay').onpointerdown=e=>{const p=point(e);if(tool==='keypoint')add('keypoi
 $('overlay').ondblclick=e=>{if((tool!=='polyline'&&tool!=='polygon')||poly.length<(tool==='polygon'?3:2))return;e.preventDefault();const last=poly[poly.length-1],prior=poly[poly.length-2];if(Math.hypot(last.x-prior.x,last.y-prior.y)<0.012)poly.pop();if(tool==='polyline'&&poly.length>=2)add('polyline',{points:poly.slice()});else if(tool==='polygon'&&poly.length>=3)add('polygon',{points:poly.slice()});else{$('validation').textContent=tool==='polygon'?'A polygon needs at least three distinct points.':'A polyline needs at least two points.';return;}const completed=tool;poly=[];render();$('validation').textContent=(completed==='polygon'?'Polygon':'Polyline')+' completed. Start the next object when ready.';};
 $('overlay').onpointermove=e=>{if(drawing){drawing.end=point(e);render();}};
 $('overlay').onpointerup=()=>{if(!drawing)return;const d=drawing;drawing=null;const x=Math.min(d.start.x,d.end.x),y=Math.min(d.start.y,d.end.y),w=Math.abs(d.start.x-d.end.x),h=Math.abs(d.start.y-d.end.y);if(w>.003&&h>.003)add('bbox',{x,y,width:w,height:h});else render();};
-$('cancelDrawing').onclick=()=>{poly=[];drawing=null;render();};
+function cancelCurrentObject(){const hadObject=!!drawing||poly.length>0;if(!hadObject)return;poly=[];drawing=null;render();$('validation').textContent='Current unfinished object cancelled. Completed annotations were kept.';}
+ $('cancelDrawing').onclick=cancelCurrentObject;
+ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const target=e.target;if(target instanceof HTMLElement&&(['INPUT','TEXTAREA','SELECT'].includes(target.tagName)||target.isContentEditable))return;if(!drawing&&poly.length===0)return;e.preventDefault();e.stopPropagation();cancelCurrentObject();},true);
 
 function openPreview(){
  previewMode=true;task={id:'preview-task',title:'Sample image annotation · Preview',media_url:'',label_classes:['person','vehicle','bicycle','bag'],task_instructions:'Use this sample workspace to explore the annotation tools. No image upload or real task is required.'};
