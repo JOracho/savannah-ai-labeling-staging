@@ -17,6 +17,15 @@ header{background:var(--green);color:#fff;padding:13px 0}.wrap{width:min(1440px,
 <section class="hero"><div class="wrap"><div class="eyebrow">Internal Hub Workspace</div><h1>Video action segmentation & captioning</h1><p>Annotate the video and its temporal descriptions together. Every action and caption is linked to a video interval.</p></div></section>
 <main class="wrap main">
 <div id="pageMessage" class="notice">Checking your Savannah administrator session…</div>
+<section id="noJobsPanel" class="panel hide" style="max-width:850px;margin:14px auto;background:#fff;border:1px solid var(--line);border-radius:9px;padding:24px">
+ <div class="eyebrow">Annotator workspace</div>
+ <h2 style="font: bold 25px Georgia,serif;color:var(--green);margin:8px 0">No jobs available at the moment</h2>
+ <p class="muted" style="font-size:14px">You have completed or submitted all tasks currently available to you. Keep this workspace open while you wait for your next assignment.</p>
+ <div class="notice success">Your shift timer remains available above. Idle time continues to be recorded while your shift is working.</div>
+ <p class="muted">You can continue tracking idle time, take a break to pause the timer, resume work when ready, or stop your shift. When a new task is assigned, select Check for new tasks.</p>
+ <div class="controls"><button class="btn dark" id="checkNewTasks" type="button">Check for new tasks</button><a class="btn secondary" href="client-portal.html?portal=annotator" style="text-decoration:none">Return to annotator portal</a></div>
+ <p class="footer-note" id="noJobsStatus" role="status">Waiting for an available task.</p>
+</section>
 <div id="studio" class="hide">
   <div class="video-meta" style="margin:0 0 12px"><div><strong id="projectTitle">Savannah VLA Portfolio Sample 001</strong><div class="muted" id="videoTitle">IMG_007.mp4 — Shirt Folding POV</div></div><div class="top-actions"><span class="pill" id="saveState">Loading annotation…</span><button class="btn secondary" id="exportJson" type="button">Export JSON</button><button class="btn dark hide" id="startAnotherTask" type="button">Start another task</button></div></div>
   <div class="workspace">
@@ -133,6 +142,27 @@ function renderReviewerFeedback(){
 }
 function renderAll(){renderSegments();renderTimeline();renderReviewerFeedback();$('taskCaption').value=taskCaption;}
 function applySubmissionView(){const submitted=isSubmitted();const locked=submitted||shiftStatus!=='working';['segmentStart','segmentEnd','actionLabel','handLabel','captionText','taskCaption','setSegmentStart','setSegmentEnd','addSegment','runTriggerQa','saveProgress','readyForQa'].forEach(id=>{const node=$(id);if(node)node.disabled=locked;});$('taskCaption').readOnly=locked;const editor=$('addSegment').closest('.section');if(editor)editor.classList.toggle('hide',submitted);const qaSection=$('runTriggerQa').closest('.section');if(qaSection)qaSection.classList.toggle('hide',submitted);const finalSection=$('taskCaption').closest('.section');if(finalSection)finalSection.querySelector('p').textContent=submitted?'Submitted description (read-only).':'Summarize the complete activity and its observable outcome.';if(submitted){$('saveState').textContent=doc.annotation_status==='approved'?'Approved · read only':'Submitted · read only';$('saveMessage').textContent='This task has been submitted. It is now read-only while awaiting QA.';checkForAnotherTask();$('startAnotherTask').disabled=shiftStatus!=='working';}}
+function showNoJobs(message='No jobs available at the moment.'){
+ $('studio').classList.add('hide');$('noJobsPanel').classList.remove('hide');
+ $('noJobsStatus').textContent=message;$('pageMessage').classList.add('hide');
+}
+function hideNoJobs(){
+ $('noJobsPanel').classList.add('hide');$('studio').classList.remove('hide');$('pageMessage').classList.remove('hide');
+}
+async function refreshNoJobs(){
+ const button=$('checkNewTasks');button.disabled=true;button.textContent='Checking…';
+ try{
+  const {data:docs,error}=await neon.from('vla_annotation_documents').select('id,task_id,project_id,action_segments,temporal_captions,task_caption,annotation_status,trigger_qa_result,version,qa_feedback,assigned_annotator_id,updated_at').eq('assigned_annotator_id',user.id).in('annotation_status',['draft','trigger_failed','rework']).order('updated_at',{ascending:false}).limit(1);
+  if(error)throw error;
+  if(!docs?.length){$('noJobsStatus').textContent='Still no available tasks. Your shift controls remain active.';return;}
+  const {data:nextTask,error:taskError}=await neon.from('vla_tasks').select('id,project_id,video_title,video_url,duration_seconds,license_info,source_attribution').eq('id',docs[0].task_id).eq('task_status','active').maybeSingle();
+  if(taskError)throw taskError;if(!nextTask){$('noJobsStatus').textContent='Still no available tasks. Your shift controls remain active.';return;}
+  task=nextTask;doc=docs[0];segments=Array.isArray(doc.action_segments)?doc.action_segments:[];captions=Array.isArray(doc.temporal_captions)?doc.temporal_captions:[];taskCaption=doc.task_caption||'';duration=Number(task.duration_seconds)||65;qaPassed=false;dirty=false;selectedSegment='';
+  $('projectTitle').textContent='Savannah VLA Portfolio Sample 001';$('videoTitle').textContent=task.video_title;video.src=task.video_url;video.load();
+  renderAll();hideNoJobs();$('saveState').textContent='Task available · v'+doc.version;$('saveMessage').textContent='A new task is available. Begin annotating.';applySubmissionView();
+ }catch(error){$('noJobsStatus').textContent='Could not check for tasks: '+(error?.message||'Database error');}
+ finally{button.disabled=false;button.textContent='Check for new tasks';}
+}
 function collect(){return {task_id:task.id,project_id:task.project_id,video:{title:task.video_title,url:task.video_url,duration_seconds:Number(task.duration_seconds),source_attribution:task.source_attribution,license_info:task.license_info},action_segments:segments,temporal_captions:captions,task_caption:taskCaption,annotation_status:doc.annotation_status,trigger_qa_result:doc.trigger_qa_result,version:doc.version};}
 async function saveDocument(showToast){
  if(!doc||!user)return false;
@@ -201,7 +231,7 @@ async function checkForAnotherTask(){
    const available=!existing || (['draft','trigger_failed','rework'].includes(existing.annotation_status)&&(!existing.assigned_annotator_id||existing.assigned_annotator_id===user.id));
    if(available){button.dataset.taskId=candidate.id;button.classList.remove('hide');button.disabled=shiftStatus!=='working';$('saveMessage').textContent='This task is submitted. Another VLA task is available.';if(autoAdvanceAfterSubmit&&shiftStatus==='working'){autoAdvanceAfterSubmit=false;await startAnotherTask();}return;}
   }
-  autoAdvanceAfterSubmit=false;$('saveMessage').textContent='This task is submitted and read-only. No more tasks are available in the Studio at the moment.';
+  autoAdvanceAfterSubmit=false;showNoJobs('This task is submitted and read-only. No more tasks are available right now.');
  }catch(err){$('saveMessage').textContent='Could not check the task queue: '+(err.message||'Unknown error');}
 }
 async function startAnotherTask(){
@@ -257,7 +287,7 @@ async function initialise(){
   }else{
    const {data:docs,error:docError}=await neon.from('vla_annotation_documents').select('id,task_id,project_id,action_segments,temporal_captions,task_caption,annotation_status,trigger_qa_result,version,qa_feedback,assigned_annotator_id').eq('assigned_annotator_id',user.id).order('updated_at',{ascending:false}).limit(1);
    if(docError)throw docError;documentRows=docs||[];
-   if(!documentRows.length)throw new Error('No VLA task is currently assigned to your account. Your shift can be started, but an assigned task must be available before annotation begins.');
+   if(!documentRows.length){showNoJobs('No task is currently assigned. Your shift controls remain available while you wait.');return;}
    const {data:taskRow,error:taskError}=await neon.from('vla_tasks').select('id,project_id,video_title,video_url,duration_seconds,license_info,source_attribution').eq('id',documentRows[0].task_id).single();
    if(taskError)throw taskError;task=taskRow;
   }
@@ -336,6 +366,7 @@ $('readyForQa').addEventListener('click',async()=>{
  }
 });
 $('startAnotherTask').addEventListener('click',startAnotherTask);
+$('checkNewTasks').addEventListener('click',refreshNoJobs);
 $('exportJson').addEventListener('click',()=>{
  const data=collect();data.exported_at=new Date().toISOString();const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='savannah-vla-portfolio-001-annotations.json';a.click();URL.revokeObjectURL(url);
