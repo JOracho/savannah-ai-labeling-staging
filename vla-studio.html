@@ -240,7 +240,7 @@ async function checkForAnotherTask(){
  }catch(err){$('saveMessage').textContent='Could not check the task queue: '+(err.message||'Unknown error');}
 }
 async function startAnotherTask(){
-  if(shiftStatus!=='working'){$('saveMessage').textContent='Start or resume your shift from the portal before opening another task.';return;}
+  if(shiftStatus!=='working'){$('saveMessage').textContent='Start or resume your shift using the controls above before opening another task.';return;}
  const id=$('startAnotherTask').dataset.taskId;if(!id)return;
  const button=$('startAnotherTask');button.disabled=true;button.textContent='Loading task…';
  try{
