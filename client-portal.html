@@ -2267,7 +2267,7 @@ async function loadTeamLeadAttendance(assignments){
 async function loadAdminShiftAttendance(){
  const root=$('adminShiftAttendance');if(!root)return;
  root.replaceChildren(Object.assign(document.createElement('p'),{className:'muted',textContent:'Refreshing attendance…'}));
- const {data:people,error:peopleError}=await supabase.from('profiles').select('id,full_name,email,role').eq('account_status','active').in('role',['annotator','reviewer','team_lead']).order('role',{ascending:true});
+ const {data:people,error:peopleError}=await supabase.from('profiles').select('id,full_name,email,role').eq('account_status','active').in('role',['annotator','reviewer','qa','team_lead']).order('role',{ascending:true});
  if(peopleError)throw peopleError;
  const ids=(people||[]).map(p=>p.id);
  let sessions=[];
@@ -2404,7 +2404,8 @@ async function loadReviewerDashboard(user){
   detail.textContent=(person.full_name?person.full_name+' · ':'')+(person.email||'Annotator')+' · '+(project?.service_type||'Annotation')+' · '+tool+' · '+item.assignment_status.replaceAll('_',' ');
   card.append(heading,detail);
   if(project?.annotation_workspace_url){
-   const link=document.createElement('a');link.href=project.annotation_workspace_url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open annotation workspace';card.append(link);
+   const link=document.createElement('a');link.href='external-workspace.html?assignment='+encodeURIComponent(item.id)+'&mode=qa';link.textContent='Open external QA workspace';link.className='tool-link';card.append(link);
+   const note=document.createElement('p');note.className='hint';note.textContent='Start your QA shift in Savannah before opening the external annotation platform.';card.append(note);
   }
   if(item.external_task_reference){const ref=document.createElement('p');ref.className='hint';ref.textContent='Task reference: '+item.external_task_reference;card.append(ref);}
   if(isByot){
