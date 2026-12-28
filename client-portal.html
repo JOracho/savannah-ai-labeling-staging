@@ -12,7 +12,7 @@ a{color:inherit}.topbar{background:var(--green);color:#fff;padding:14px 0}.wrap{
 textarea{display:block;width:100%;min-height:130px;padding:13px;border:1px solid #cfd5cd;border-radius:6px;font:inherit;line-height:1.55;resize:vertical;background:#fff}textarea:focus{outline:2px solid #c6a46a;outline-offset:1px;border-color:var(--green2)}#requestBrief{min-height:190px}#commsUpdateBody,#adminReplyMessage{min-height:175px}#adminPanel textarea{min-height:140px}#adminPanel #commsUpdateBody,#adminPanel #adminReplyMessage{min-height:175px}.client-message-form textarea{min-height:160px}</style>
 </head>
 <body>
-<header class="topbar"><div class="wrap nav"><a class="brand" href="./"><span class="mark">S</span><span>SAVANNAH AI LABELING</span></a><a class="back" href="./">← Back to website</a></div></header>
+<header class="topbar"><div class="wrap nav"><a class="brand" href="./"><span class="mark">S</span><span>SAVANNAH AI LABELING</span></a><div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><a class="back" href="studio.html" style="font-weight:700;color:var(--gold)">Savannah Studio</a><a class="back" href="./">← Back to website</a></div></div></header>
 <section class="hero"><div class="wrap"><div class="eyebrow">Secure client workspace</div><h1>Your projects. Clear progress.</h1><p>Sign in to follow project milestones, review updates and access completed deliverables from Savannah AI Labeling.</p></div></section>
 <main class="main wrap">
 <section id="authPanel" class="panel auth">
@@ -77,25 +77,10 @@ textarea{display:block;width:100%;min-height:130px;padding:13px;border:1px solid
   </section>
   <section id="adminPanel" class="panel hidden" style="margin-bottom:22px">
     <section class="subpanel" style="margin:18px 0;border-left:4px solid #c6a46a">
-      <h3 style="color:var(--green);font: bold 24px Georgia,serif;margin:0 0 6px">Native annotation tools</h3>
-      <p class="muted">Open Savannah's native VLA editor for the internal shirt-folding portfolio sample. This workspace saves timestamped action segments and temporal captions to the staging database and runs Trigger QA.</p>
-      <a class="tool-link" href="vla-studio.html">Open Savannah VLA Studio ↗</a>
-      <a class="tool-link" style="margin-left:14px" href="vla-qa-studio.html">Open VLA QA Studio ↗</a>
-    </section>
-    <section class="subpanel" style="margin:18px 0;border-left:4px solid #28563d">
-      <h3 style="color:var(--green);font: bold 24px Georgia,serif;margin:0 0 6px">Native 2D Annotation Studio</h3>
-      <p class="muted">Savannah's independent 2D editor is the primary native workspace. The first staging build supports bounding boxes, keypoints, instance polygons, annotation saving, task assignment, submission and QA/rework.</p>
-      <ul class="muted" style="margin:8px 0 14px;padding-left:20px">
-        <li>Bounding boxes: object detection and localization.</li>
-        <li>Keypoints: landmarks, pose and object-part points.</li>
-        <li>Instance polygons: object-level outlines; raster mask export is a later enhancement.</li>
-      </ul>
-      <a class="tool-link" href="2d-studio.html">Open Native 2D Studio ↗</a>
-      <h4 style="margin:18px 0 5px;color:var(--green)">Optional external tools and client BYOT</h4>
-      <p class="muted">CVAT and Supervisely remain optional alternatives. Clients may also use their own supported annotation workspace. Do not enter client passwords or API keys in Savannah.</p>
-      <a class="tool-link" href="https://app.cvat.ai/" target="_blank" rel="noopener noreferrer">Open CVAT ↗</a>
-      <a class="tool-link" style="margin-left:8px" href="https://app.supervisely.com/" target="_blank" rel="noopener noreferrer">Open Supervisely ↗</a>
-      <p class="hint" style="margin-top:10px">The native 2D editor is in staging. Image tasks currently use an HTTPS image URL; private dataset uploads, pixel-mask painting and COCO export are not yet implemented.</p>
+      <h3 style="color:var(--green);font: bold 24px Georgia,serif;margin:0 0 6px">Savannah Studio</h3>
+      <p class="muted">Open the unified native annotation workspace. Choose an annotation category from the Studio hub. Native 2D and VLA workspaces are available on staging; additional categories will be enabled as their tools are built and tested.</p>
+      <a class="tool-link" href="studio.html">Open Savannah Studio ↗</a>
+      <p class="hint" style="margin-top:10px">External tools remain optional for managed projects and client BYOT. Never enter client passwords or API keys in Savannah.</p>
     </section>
     <section class="subpanel" style="margin:18px 0">
       <h3 style="color:var(--green);font: bold 24px Georgia,serif;margin:0 0 6px">Client updates and messages</h3>
