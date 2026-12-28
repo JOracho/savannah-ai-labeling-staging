@@ -66,7 +66,7 @@ textarea{display:block;width:100%;min-height:130px;padding:13px;border:1px solid
   </section>
   <div class="stats" id="dashboardStats"><div class="stat"><strong id="totalProjects">0</strong><span>Total projects</span></div><div class="stat"><strong id="activeProjects">0</strong><span>Active projects</span></div><div class="stat"><strong id="completedProjects">0</strong><span>Completed projects</span></div></div>
   <div id="dashboardMessage" class="notice hidden" role="status"></div>
-  <section id="teamLeadPanel" class="panel hidden" style="margin-bottom:22px"><div class="eyebrow">Savannah operations</div><h2 style="color:var(--green);font: bold 26px Georgia,serif;margin:8px 0">Team lead workspace</h2><p class="muted">Only assignments explicitly allocated to your team lead account are shown here. This workspace does not provide client account or administrator controls.</p><div id="teamLeadMessage" class="notice hidden" role="status"></div><div id="teamLeadStats" class="stats"></div><div id="teamLeadAssignments" class="project-list"><p class="muted">Loading your team assignments…</p></div></section>
+  <section id="teamLeadPanel" class="panel hidden" style="margin-bottom:22px"><div class="eyebrow">Savannah operations</div><h2 style="color:var(--green);font: bold 26px Georgia,serif;margin:8px 0">Team lead workspace</h2><p class="muted">Only assignments explicitly allocated to your team lead account are shown here. This workspace does not provide client account or administrator controls.</p><div id="teamLeadMessage" class="notice hidden" role="status"></div><section class="subpanel" style="margin:16px 0"><div class="project-top"><div><h3 style="color:var(--green);margin:0">Live team attendance</h3><p class="hint">Clock-ins, active time and break status for annotators allocated to your team.</p></div><button class="btn secondary" id="refreshTeamAttendance" type="button">Refresh</button></div><div id="teamLeadAttendance" class="project-list"><p class="muted">Loading attendance…</p></div></section><div id="teamLeadStats" class="stats"></div><div id="teamLeadAssignments" class="project-list"><p class="muted">Loading your team assignments…</p></div></section>
   <section id="reviewerPanel" class="panel hidden" style="margin-bottom:22px">
     <p class="muted"><a href="2d-studio.html" style="color:var(--green);font-weight:700">Open Native 2D QA queue ↗</a></p>
     <div class="eyebrow">Savannah quality assurance</div>
@@ -82,6 +82,7 @@ textarea{display:block;width:100%;min-height:130px;padding:13px;border:1px solid
       <a class="tool-link" href="studio.html">Open Savannah Studio ↗</a>
       <p class="hint" style="margin-top:10px">External tools remain optional for managed projects and client BYOT. Never enter client passwords or API keys in Savannah.</p>
     </section>
+    <section class="subpanel" style="margin:18px 0"><div class="project-top"><div><h3 style="color:var(--green);font: bold 24px Georgia,serif;margin:0 0 6px">Live staff attendance</h3><p class="muted">Company-wide clock-ins, active work timers and break status across native and external workspaces.</p></div><button class="btn secondary" id="refreshAdminAttendance" type="button">Refresh attendance</button></div><div id="adminShiftAttendance" class="project-list"><p class="muted">Loading staff attendance…</p></div></section>
     <section class="subpanel" style="margin:18px 0">
       <h3 style="color:var(--green);font: bold 24px Georgia,serif;margin:0 0 6px">Client updates and messages</h3>
       <p class="muted">Publish a progress update clients can see in their dashboard, or reply to a client question or correction request.</p>
@@ -1054,6 +1055,7 @@ $('clientProjectRequestForm').addEventListener('submit',async(event)=>{
  }catch(e){message('clientRequestMessage',e.message||'Unable to submit your project request.','error');}finally{button.disabled=false;}
 });
 function labelStatus(s){return ({project_submitted:'Project submitted',data_received:'Data received',data_verified:'Data verified',annotation_in_progress:'Annotation in progress',quality_assurance:'Quality assurance',client_review:'Client review',revision_required:'Revision required',completed:'Completed',delivered:'Delivered',on_hold:'On hold'})[s]||s;}
+let teamAttendanceTimer=null,adminAttendanceTimer=null;
 let adminProjects=[];
 let adminClientProfiles=[];
 let annotatorAccounts=[];
@@ -1423,32 +1425,15 @@ async function loadAnnotatorDashboard(user){
     else {const hold=document.createElement('p');hold.className='notice';hold.textContent='Work is on hold until Savannah opens a funded batch and confirms your rate, scope and payment due date. Do not begin annotation or mandatory project training yet.';card.append(hold);}
     if(hasFundedBatch&&!hasAcceptedTerms){const termsNotice=document.createElement('p');termsNotice.className='notice';termsNotice.textContent='Please review the batch rate, scope, allowances and payment due date above. You must accept these written terms before accessing the annotation workspace or starting work.';card.append(termsNotice);}
     const taskReference=(assignment.external_task_reference||'').trim();
-    if(taskReference&&canStartFundedWork){
-      try{
-        const taskUrl=new URL(taskReference);
-        if(taskUrl.protocol==='https:'){
-          const taskLink=document.createElement('a');taskLink.className='tool-link';taskLink.style.marginRight='8px';
-          taskLink.href=taskUrl.href;taskLink.target='_blank';taskLink.rel='noopener noreferrer';
-          taskLink.textContent='Open assigned task ↗';card.append(taskLink);
-        }else{
-          const taskNote=document.createElement('p');taskNote.className='hint';taskNote.textContent='Task reference: '+taskReference;card.append(taskNote);
-        }
-      }catch(_){
-        const taskNote=document.createElement('p');taskNote.className='hint';taskNote.textContent='Task reference: '+taskReference;card.append(taskNote);
-      }
-    }
     const workspace=project.annotation_workspace_url;
-    if(workspace&&canStartFundedWork){
-      try{
-        const parsed=new URL(workspace);
-        if(parsed.protocol==='https:'){
-          const link=document.createElement('a');link.className='tool-link';link.href=parsed.href;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open annotation workspace ↗';card.append(link);
-        }
-      }catch(_){}
-    }else{
-      const note=document.createElement('p');note.className='hint';
-      note.textContent=workerBatch&&hasFundedBatch&&!hasAcceptedTerms?'Accept the funded batch terms above to unlock your annotation workspace.':workerBatch&&['submitted','under_review','approved'].includes(workerBatch.batch_status)?'Workspace access is paused while this batch is awaiting review or has been approved. Check your payment statement for the latest status.':'Workspace access is being configured. Contact your project manager.';
-      card.append(note);
+    const externalLaunchAvailable=Boolean(canStartFundedWork&&(workspace||/^https:\/\//i.test(taskReference)));
+    if(externalLaunchAvailable){
+      const launch=document.createElement('a');launch.className='tool-link';
+      launch.href='external-workspace.html?assignment='+encodeURIComponent(assignment.id);
+      launch.textContent='Open external workspace ↗';card.append(launch);
+      const launchNote=document.createElement('p');launchNote.className='hint';launchNote.textContent='Start your Savannah shift in the launch page before opening the external tool. Your shift remains visible in Savannah while the external workspace is open.';card.append(launchNote);
+    }else if(taskReference){
+      const taskNote=document.createElement('p');taskNote.className='hint';taskNote.textContent='Task reference: '+taskReference;card.append(taskNote);
     }
     const accessRow=Array.isArray(assignment.assignment_workspace_access)?assignment.assignment_workspace_access[0]:assignment.assignment_workspace_access;
     if(accessRow){
@@ -2070,6 +2055,7 @@ function bindWorkerPaymentAdminControls(){
 
 async function loadAdminPanel(){
  $('adminPanel').classList.remove('hidden');
+ try{await loadAdminShiftAttendance();}catch(attendanceError){message('adminMessage','Attendance could not be loaded: '+attendanceError.message,'error');}
  const select=$('adminProject');select.replaceChildren();
  const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Loading projects…';select.append(placeholder);
  const {data,error}=await supabase.from('projects').select('id,project_code,title,client_user_id,service_type,description,annotation_tool,annotation_workspace_url,tool_access_mode,external_tool_name,status,progress_percent,due_date,created_at').order('created_at',{ascending:false});
@@ -2228,6 +2214,78 @@ $('deliverableUploadForm').addEventListener('submit', async (e) => {
     button.disabled = false;
   }
 });
+
+function attendanceTime(seconds){
+ const n=Math.max(0,Math.floor(Number(seconds)||0));
+ return [Math.floor(n/3600),Math.floor(n%3600/60),n%60].map(v=>String(v).padStart(2,'0')).join(':');
+}
+function attendanceWorkSeconds(session){
+ const elapsed=Math.max(0,Math.floor((Date.now()-new Date(session.started_at).getTime())/1000));
+ const breaks=Number(session.total_break_seconds||0)+(session.status==='on_break'&&session.break_started_at?Math.max(0,Math.floor((Date.now()-new Date(session.break_started_at).getTime())/1000)):0);
+ return Math.max(0,elapsed-breaks);
+}
+function attendanceCard(person,session){
+ const card=document.createElement('article');card.className='subpanel';card.style.marginBottom='8px';
+ const top=document.createElement('div');top.className='project-top';
+ const identity=document.createElement('div');
+ const name=document.createElement('strong');name.textContent=person.full_name||person.email||'Staff member';
+ const email=document.createElement('p');email.className='hint';email.textContent=person.email||'';
+ identity.append(name,email);
+ const status=document.createElement('span');status.className='pill';
+ status.textContent=!session?'Not clocked in':session.status==='on_break'?'On break':'Working';
+ status.style.background=!session?'#f0eee7':session.status==='on_break'?'#fff1d8':'#e7f3e8';
+ top.append(identity,status);card.append(top);
+ const detail=document.createElement('p');detail.className='muted';
+ if(session){
+  detail.textContent='Clocked in: '+new Date(session.started_at).toLocaleString()+' · Active work: '+attendanceTime(attendanceWorkSeconds(session))+' · Shift elapsed: '+attendanceTime(Math.max(0,Math.floor((Date.now()-new Date(session.started_at).getTime())/1000)));
+ }else detail.textContent='No active shift session is recorded.';
+ card.append(detail);
+ const role=document.createElement('p');role.className='hint';role.textContent='Role: '+String(person.role||'annotator').replaceAll('_',' ');card.append(role);
+ return card;
+}
+async function loadTeamLeadAttendance(assignments){
+ const root=$('teamLeadAttendance');if(!root)return;
+ const people=new Map();
+ for(const item of assignments||[]){
+  const id=item.annotator_user_id;if(!id)continue;
+  const p=item.annotator||{};
+  if(!people.has(id))people.set(id,{id,full_name:p.full_name||'Assigned annotator',email:p.email||'',role:'annotator'});
+ }
+ root.replaceChildren();
+ if(!people.size){root.append(Object.assign(document.createElement('p'),{className:'muted',textContent:'No annotators are currently allocated to your team.'}));return;}
+ const ids=[...people.keys()];
+ const {data:sessions,error}=await supabase.from('studio_shift_sessions').select('id,user_id,studio_role,started_at,status,break_started_at,total_break_seconds').in('user_id',ids).in('status',['working','on_break']).order('started_at',{ascending:false});
+ if(error)throw error;
+ const current=new Map();for(const s of sessions||[])if(!current.has(s.user_id))current.set(s.user_id,s);
+ for(const person of people.values())root.append(attendanceCard(person,current.get(person.id)||null));
+ const summary=document.createElement('p');summary.className='hint';
+ const working=[...current.values()].filter(s=>s.status==='working').length;
+ const breaks=[...current.values()].filter(s=>s.status==='on_break').length;
+ summary.textContent=working+' working · '+breaks+' on break · '+(people.size-current.size)+' not clocked in';
+ root.append(summary);
+}
+async function loadAdminShiftAttendance(){
+ const root=$('adminShiftAttendance');if(!root)return;
+ root.replaceChildren(Object.assign(document.createElement('p'),{className:'muted',textContent:'Refreshing attendance…'}));
+ const {data:people,error:peopleError}=await supabase.from('profiles').select('id,full_name,email,role').eq('account_status','active').in('role',['annotator','reviewer','team_lead']).order('role',{ascending:true});
+ if(peopleError)throw peopleError;
+ const ids=(people||[]).map(p=>p.id);
+ let sessions=[];
+ if(ids.length){
+  const result=await supabase.from('studio_shift_sessions').select('id,user_id,studio_role,started_at,status,break_started_at,total_break_seconds').in('user_id',ids).in('status',['working','on_break']).order('started_at',{ascending:false});
+  if(result.error)throw result.error;sessions=result.data||[];
+ }
+ const current=new Map();for(const s of sessions)if(!current.has(s.user_id))current.set(s.user_id,s);
+ root.replaceChildren();
+ for(const person of people||[])root.append(attendanceCard(person,current.get(person.id)||null));
+ if(!people?.length)root.append(Object.assign(document.createElement('p'),{className:'muted',textContent:'No active staff accounts found.'}));
+ const working=sessions.filter(s=>s.status==='working').length,breaks=sessions.filter(s=>s.status==='on_break').length;
+ const summary=document.createElement('p');summary.className='hint';summary.textContent=working+' working · '+breaks+' on break · '+((people||[]).length-current.size)+' not clocked in';root.append(summary);
+ const button=$('refreshAdminAttendance');if(button)button.onclick=()=>loadAdminShiftAttendance().catch(e=>message('adminMessage','Attendance refresh failed: '+e.message,'error'));
+ if(adminAttendanceTimer)clearInterval(adminAttendanceTimer);
+ adminAttendanceTimer=setInterval(()=>{if(!document.hidden)loadAdminShiftAttendance().catch(e=>console.warn('Attendance refresh failed',e));},20000);
+}
+
 async function loadTeamLeadDashboard(user){
  $('dashboardEyebrow').textContent='Savannah team lead portal';
  $('welcomeTitle').textContent='Team production dashboard';
@@ -2237,6 +2295,9 @@ async function loadTeamLeadDashboard(user){
  if(error)throw error;
  if(!data?.success)throw new Error(data?.error||'Unable to load team workload.');
  const items=data.assignments||[],counts=data.counts||{};
+ await loadTeamLeadAttendance(items);
+ const refreshTeam=$('refreshTeamAttendance');if(refreshTeam)refreshTeam.onclick=()=>loadTeamLeadAttendance(items).catch(e=>message('teamLeadMessage','Attendance refresh failed: '+e.message,'error'));
+ if(teamAttendanceTimer)clearInterval(teamAttendanceTimer);teamAttendanceTimer=setInterval(()=>{if(!document.hidden)loadTeamLeadAttendance(items).catch(e=>console.warn('Team attendance refresh failed',e));},20000);
  const stats=$('teamLeadStats');stats.replaceChildren();
  for(const [label,value] of [
   ['Assigned workload',counts.total||0],
