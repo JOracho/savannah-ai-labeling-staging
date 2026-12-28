@@ -43,23 +43,29 @@ async function init(){
   if(sessionError||!sessionData?.session?.user)throw new Error('Sign in through the Savannah annotator portal first.');
   const user=sessionData.session.user;
   const {data:profile,error:profileError}=await db.from('profiles').select('role,account_status').eq('id',user.id).single();
-  if(profileError||!profile||profile.account_status!=='active'||profile.role!=='annotator')throw new Error('Only an active assigned annotator can open this workspace.');
+  if(profileError||!profile||profile.account_status!=='active'||!['annotator','reviewer','qa'].includes(profile.role))throw new Error('Only active assigned annotators or QA staff can open this workspace.');
   const assignmentId=new URLSearchParams(location.search).get('assignment');
   if(!assignmentId)throw new Error('The assignment reference is missing. Return to your portal and open the assigned workspace again.');
   const {data:assignment,error:assignmentError}=await db.from('project_assignments')
    .select('id,annotator_user_id,assignment_status,platform,external_task_reference,assignment_workspace_access(access_status),projects(title,project_code,service_type,annotation_workspace_url,external_tool_name,tool_access_mode)')
-   .eq('id',assignmentId).eq('annotator_user_id',user.id).single();
+   .eq('id',assignmentId).maybeSingle();
   if(assignmentError||!assignment)throw new Error('This assignment is not available to your account.');
-  if(!['assigned','accepted','in_progress','rework'].includes(assignment.assignment_status))throw new Error('This assignment is not currently open for annotation.');
+  const isAnnotator=profile.role==='annotator';
+  const isQa=['reviewer','qa'].includes(profile.role);
+  if(isAnnotator&&assignment.annotator_user_id!==user.id)throw new Error('This assignment is not allocated to your account.');
+  if(isQa&&!['submitted','review','rework'].includes(assignment.assignment_status))throw new Error('This assignment is not currently available for QA.');
+  if(isAnnotator&&!['assigned','accepted','in_progress','rework'].includes(assignment.assignment_status))throw new Error('This assignment is not currently open for annotation.');
   const project=Array.isArray(assignment.projects)?assignment.projects[0]:assignment.projects;
   const access=Array.isArray(assignment.assignment_workspace_access)?assignment.assignment_workspace_access[0]:assignment.assignment_workspace_access;
   if(access&&['pending_invite','blocked'].includes(access.access_status))throw new Error(access.access_status==='blocked'?'External workspace access is blocked. Contact your Team Lead.':'Your individual external workspace invitation is not yet ready. Contact your Team Lead.');
-  const {data:batches,error:batchError}=await db.from('worker_batches').select('id').eq('assignment_id',assignment.id).eq('funding_status','secured').in('batch_status',['open','in_progress']).order('created_at',{ascending:false}).limit(1);
-  if(batchError)throw batchError;
-  if(!batches?.length)throw new Error('This assignment does not have an active funded batch. Workspace access remains locked.');
-  const {data:acceptance,error:acceptanceError}=await db.from('worker_batch_acceptances').select('id').eq('worker_batch_id',batches[0].id).eq('worker_user_id',user.id).maybeSingle();
-  if(acceptanceError)throw acceptanceError;
-  if(!acceptance)throw new Error('Accept the funded batch terms in your annotator portal before opening the external workspace.');
+  if(isAnnotator){
+   const {data:batches,error:batchError}=await db.from('worker_batches').select('id').eq('assignment_id',assignment.id).eq('funding_status','secured').in('batch_status',['open','in_progress']).order('created_at',{ascending:false}).limit(1);
+   if(batchError)throw batchError;
+   if(!batches?.length)throw new Error('This assignment does not have an active funded batch. Workspace access remains locked.');
+   const {data:acceptance,error:acceptanceError}=await db.from('worker_batch_acceptances').select('id').eq('worker_batch_id',batches[0].id).eq('worker_user_id',user.id).maybeSingle();
+   if(acceptanceError)throw acceptanceError;
+   if(!acceptance)throw new Error('Accept the funded batch terms in your annotator portal before opening the external workspace.');
+  }
   const taskReference=(assignment.external_task_reference||'').trim();
   const workspace=(project?.annotation_workspace_url||'').trim();
   let candidate='';
@@ -70,10 +76,10 @@ async function init(){
   if(parsed.protocol!=='https:'||parsed.username||parsed.password)throw new Error('The configured workspace URL is not a valid secure HTTPS link.');
   launchUrl=parsed.href;
   $('projectTitle').textContent=project?.title||'Assigned annotation project';
-  $('projectMeta').textContent=(project?.project_code?project.project_code+' · ':'')+(project?.service_type||assignment.platform||'External annotation')+' · '+(project?.external_tool_name||assignment.platform||'External tool');
+  $('projectMeta').textContent=(project?.project_code?project.project_code+' · ':'')+(project?.service_type||assignment.platform||'External annotation')+' · '+(project?.external_tool_name||assignment.platform||'External tool')+' · '+(isQa?'QA review':'Annotation');
   $('assignmentPanel').classList.remove('hidden');
-  await mountShiftControls({db,user,role:'annotator',anchorId:'message',onStatusChange:setLaunchState});
-  message('Assignment verified. Start your shift above, then open the external workspace.','success');
+  await mountShiftControls({db,user,role:profile.role,anchorId:'message',onStatusChange:setLaunchState});
+  message('Assignment verified. Start your '+(isQa?'QA':'work')+' shift above, then open the external workspace.','success');
  }catch(error){message(error?.message||'Unable to open the external workspace.','error');}
 }
 init();
