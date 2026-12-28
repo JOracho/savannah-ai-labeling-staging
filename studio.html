@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Unified native annotation workspace for Savannah AI Labeling.">
+<title>Savannah Studio | Savannah AI Labeling</title>
+<style>
+:root{--green:#183d2b;--green2:#28563d;--gold:#c6a46a;--ivory:#f7f5ef;--ink:#1e2922;--muted:#68736b;--line:#e5e1d7}
+*{box-sizing:border-box}body{margin:0;background:var(--ivory);color:var(--ink);font:15px/1.55 Arial,Helvetica,sans-serif}a{color:inherit;text-decoration:none}.top{background:var(--green);color:#fff;padding:15px 0}.wrap{width:min(1080px,92%);margin:auto}.nav{display:flex;justify-content:space-between;align-items:center;gap:15px}.brand{font-weight:800;letter-spacing:.4px}.nav a:last-child{color:var(--gold);font-weight:700}.hero{background:var(--green);color:#fff;padding:42px 0 48px}.eyebrow{color:var(--gold);font-size:11px;font-weight:800;letter-spacing:2px;text-transform:uppercase}.hero h1{font: bold clamp(34px,5vw,48px)/1.1 Georgia,serif;margin:8px 0}.hero p{max-width:650px;color:#e1e9e1;margin:0}.main{padding:32px 0 64px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px}.card{background:#fff;border:1px solid var(--line);border-radius:9px;padding:23px;display:flex;flex-direction:column;min-height:220px;box-shadow:0 5px 20px #183d2b08}.card h2{font: bold 23px Georgia,serif;color:var(--green);margin:12px 0 6px}.card p{color:var(--muted);font-size:14px;margin:0 0 16px;flex:1}.icon{width:42px;height:42px;border:1px solid var(--gold);border-radius:50%;display:grid;place-items:center;color:var(--green);font-size:20px}.actions{display:flex;gap:9px;flex-wrap:wrap}.btn{display:inline-block;background:var(--green);color:#fff;padding:10px 14px;border-radius:4px;font-size:13px;font-weight:700}.btn.alt{background:#fff;color:var(--green);border:1px solid var(--gold)}.soon{display:inline-block;background:#f1eee5;color:#765b2c;border-radius:20px;padding:4px 9px;font-size:11px;font-weight:700}.note{margin-top:20px;padding:14px 16px;background:#fff;border:1px solid var(--line);border-radius:7px;color:var(--muted);font-size:13px}@media(max-width:650px){.grid{grid-template-columns:1fr}.hero{padding:32px 0}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap nav"><a class="brand" href="./">SAVANNAH AI LABELING</a><a href="portal-access.html">Portal sign in ↗</a></div></header>
+<section class="hero"><div class="wrap"><div class="eyebrow">Unified annotation workspace</div><h1>Savannah Studio</h1><p>Choose the annotation category for your project. Each category opens the relevant Savannah workspace and its dedicated tools.</p></div></section>
+<main class="main wrap">
+<div class="grid">
+<article class="card"><div class="icon">▧</div><h2>2D Annotation</h2><p>Annotate images with bounding boxes, instance polygons, polylines and connected keypoint skeletons.</p><div class="actions"><a class="btn" href="2d-studio.html">Open 2D Studio ↗</a></div></article>
+<article class="card"><div class="icon">▶</div><h2>VLA Annotation</h2><p>Annotate video action segments, timestamp boundaries, frame references, temporal captions and task-level descriptions.</p><div class="actions"><a class="btn" href="vla-studio.html">Open VLA Studio ↗</a><a class="btn alt" href="vla-qa-studio.html">VLA QA ↗</a></div></article>
+<article class="card"><div class="icon">◇</div><h2>3D / LiDAR</h2><p>Point-cloud annotation and 3D cuboid workflows are planned for a later phase. External tools and client-owned workspaces remain available where appropriate.</p><div class="actions"><span class="soon">Planned</span></div></article>
+<article class="card"><div class="icon">✳</div><h2>LLM Annotation</h2><p>Text classification, response evaluation, preference ranking and structured human feedback.</p><div class="actions"><span class="soon">Planned</span></div></article>
+</div>
+<div class="note">Access to annotation and QA workspaces depends on your account role and project permissions. Sign in through the portal if prompted. Categories marked Planned are not yet available as native tools.</div>
+</main>
+</body>
+</html>
