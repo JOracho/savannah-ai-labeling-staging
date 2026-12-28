@@ -71,14 +71,14 @@ export async function mountShiftControls({db,user,role,anchorId='pageMessage',on
  const timerState=document.createElement('div');timerState.style.cssText='font-size:12px;color:#8a5b0a;margin-top:2px';
  const detail=document.createElement('div');detail.style.cssText='font-size:13px;color:#68736b;margin-top:5px';detail.textContent='Loading shift status…';info.append(title,timerLabel,timerDisplay,timerState,detail);
  const actions=document.createElement('div');actions.style.cssText='display:flex;gap:7px;flex-wrap:wrap';
- const pause=makeButton('Take Break'),resume=makeButton('Resume Work',true),stop=makeButton('Stop Work');stop.style.borderColor='#d9aaa2';stop.style.color='#9c3528';
- actions.append(pause,resume,stop);host.append(info,actions);anchor.insertAdjacentElement('afterend',host);
+ const start=makeButton('Start work',true),pause=makeButton('Take Break'),resume=makeButton('Resume Work',true),stop=makeButton('Stop Work');stop.style.borderColor='#d9aaa2';stop.style.color='#9c3528';
+ actions.append(start,pause,resume,stop);host.append(info,actions);anchor.insertAdjacentElement('afterend',host);
  let session=null,timer=null,busy=false,ended=false,lastNotified=Symbol('initial');
  const elapsed=()=>session?Math.max(0,Math.floor((Date.now()-new Date(session.started_at).getTime())/1000)):0;
  const breakSeconds=()=>Number(session?.total_break_seconds||0)+(session?.status==='on_break'&&session.break_started_at?Math.max(0,Math.floor((Date.now()-new Date(session.break_started_at).getTime())/1000)):0);
  function render(){
-  pause.hidden=true;resume.hidden=true;stop.hidden=true;const nextStatus=session?.status||null;if(nextStatus!==lastNotified){lastNotified=nextStatus;onStatusChange(nextStatus);}
-  if(!session){timerDisplay.textContent='00:00:00';timerState.textContent=ended?'Shift ended':'No active shift';detail.textContent=ended?'Shift ended. Your saved work is preserved. Return to the portal when you are ready to start another shift.':'No active shift. Return to your portal and select Start before working.';return;}
+  start.hidden=!!session;pause.hidden=true;resume.hidden=true;stop.hidden=true;const nextStatus=session?.status||null;if(nextStatus!==lastNotified){lastNotified=nextStatus;onStatusChange(nextStatus);}
+  if(!session){timerDisplay.textContent='00:00:00';timerState.textContent=ended?'Shift ended':'Not started';detail.textContent=ended?'Shift ended. Your saved work is preserved. Start a new shift here when you are ready.':'Select Start work here when you are ready to begin your shift.';return;}
   const breaks=breakSeconds(),work=Math.max(0,elapsed()-breaks);
   timerDisplay.textContent=formatSeconds(work);timerState.textContent=session.status==='on_break'?'Paused · timer resumes when work resumes':'Timer running';
   detail.textContent=(session.status==='working'?'Working':'On break')+' · Shift '+formatSeconds(elapsed())+' · Breaks '+formatSeconds(breaks);
@@ -92,6 +92,13 @@ export async function mountShiftControls({db,user,role,anchorId='pageMessage',on
   catch(error){detail.textContent='Could not update shift: '+(error?.message||'Database error');}
   finally{busy=false;render();[pause,resume,stop].forEach(b=>b.disabled=false);}
  }
+ start.addEventListener('click',()=>act(async()=>{
+  if(session)return;
+  const {data,error}=await db.from('studio_shift_sessions').insert({user_id:user.id,studio_role:role,status:'working'}).select('id').single();
+  if(error){const current=await activeSession(db,user.id);if(current){session=current;return;}throw error;}
+  if(!data?.id)throw new Error('The database did not confirm shift start.');
+  ended=false;
+ }));
  pause.addEventListener('click',()=>act(async()=>{
   if(!session||session.status!=='working')return;
   const {data,error}=await db.from('studio_shift_sessions').update({status:'on_break',break_started_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',session.id).eq('status','working').select('id').maybeSingle();
@@ -111,7 +118,7 @@ export async function mountShiftControls({db,user,role,anchorId='pageMessage',on
   if(error)throw error;if(!data)throw new Error('Shift state changed in another tab. Refresh this page.');
   session=null;ended=true;detail.textContent='Shift ended. Your saved work is preserved. Return to the portal to start another shift.';
  }));
- try{await refresh();}catch(error){detail.textContent='Shift controls unavailable: '+(error?.message||'Database access error');}
+ try{await refresh();}catch(error){detail.textContent='Shift controls unavailable: '+(error?.message||'Database access error');start.disabled=true;}
  timer=setInterval(()=>{if(session)render();},1000);
  return ()=>{if(timer)clearInterval(timer);host.remove();};
 }
