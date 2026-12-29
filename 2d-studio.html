@@ -83,14 +83,14 @@ function renderQaAnnotations(d,t){
    if(!a||!b)return;
    const line=document.createElementNS('http://www.w3.org/2000/svg','line');
    line.setAttribute('x1',a.geometry.x);line.setAttribute('y1',a.geometry.y);line.setAttribute('x2',b.geometry.x);line.setAttribute('y2',b.geometry.y);
-   line.setAttribute('stroke',handColors[hand]);line.setAttribute('stroke-width','.004');line.setAttribute('vector-effect','non-scaling-stroke');overlay.append(line);
+   line.setAttribute('stroke',handColors[hand]);line.setAttribute('stroke-width','.004');overlay.append(line);
   });
  });
  keypoints.forEach((a,i)=>{
   if(!a.geometry||a.visibility==='not_labeled')return;
   const circle=document.createElementNS('http://www.w3.org/2000/svg','circle');
   circle.setAttribute('cx',a.geometry.x);circle.setAttribute('cy',a.geometry.y);circle.setAttribute('r','.009');
-  circle.setAttribute('fill',handColors[a.hand_instance]||'#d49b22');circle.setAttribute('stroke','#fff');circle.setAttribute('stroke-width','.0025');circle.setAttribute('vector-effect','non-scaling-stroke');overlay.append(circle);
+  circle.setAttribute('fill',handColors[a.hand_instance]||'#d49b22');circle.setAttribute('stroke','#fff');circle.setAttribute('stroke-width','.0025');overlay.append(circle);
   const label=document.createElementNS('http://www.w3.org/2000/svg','text');label.setAttribute('x',Math.min(.97,a.geometry.x+.012));label.setAttribute('y',Math.max(.018,a.geometry.y-.012));label.setAttribute('font-size','.018');label.setAttribute('font-weight','700');label.setAttribute('fill','#fff');label.setAttribute('stroke','#17291d');label.setAttribute('stroke-width','.003');label.setAttribute('paint-order','stroke');label.textContent=String(i+1);overlay.append(label);
  });
  imageBox.append(im,overlay);$('qaImage').replaceChildren(imageBox);
