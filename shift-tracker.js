@@ -72,8 +72,8 @@ export async function mountShiftControls({db,user,role,anchorId='pageMessage',on
  const timerState=document.createElement('div');timerState.style.cssText='font-size:12px;color:#8a5b0a;margin-top:2px';
  const detail=document.createElement('div');detail.style.cssText='font-size:13px;color:#68736b;margin-top:5px';detail.textContent='Loading shift status…';info.append(title,timerLabel,timerDisplay,timerState,detail);
  const actions=document.createElement('div');actions.style.cssText='display:flex;gap:7px;flex-wrap:wrap';
- const start=makeButton('Start work',true),pause=makeButton('Take Break'),resume=makeButton('Resume Work',true),stop=makeButton('Stop Work');stop.style.borderColor='#d9aaa2';stop.style.color='#9c3528';
- actions.append(start,pause,resume,stop);host.append(info,actions);anchor.insertAdjacentElement('afterend',host);
+ const start=makeButton('Start work',true),pause=makeButton('Take Break'),resume=makeButton('Resume Work',true),stop=makeButton('Stop Work'),signOut=makeButton('Sign Out');stop.style.borderColor='#d9aaa2';stop.style.color='#9c3528';signOut.style.borderColor='#d9aaa2';signOut.style.color='#9c3528';signOut.style.marginLeft='4px';
+ actions.append(start,pause,resume,stop,signOut);host.append(info,actions);anchor.insertAdjacentElement('afterend',host);
  let session=null,timer=null,busy=false,ended=false,lastNotified=Symbol('initial');
  const elapsed=()=>session?Math.max(0,Math.floor((Date.now()-new Date(session.started_at).getTime())/1000)):0;
  const breakSeconds=()=>Number(session?.total_break_seconds||0)+(session?.status==='on_break'&&session.break_started_at?Math.max(0,Math.floor((Date.now()-new Date(session.break_started_at).getTime())/1000)):0);
@@ -88,10 +88,10 @@ export async function mountShiftControls({db,user,role,anchorId='pageMessage',on
  }
  async function refresh(){session=await activeSession(db,user.id);render();}
  async function act(fn){
-  if(busy)return;busy=true;[start,pause,resume,stop].forEach(b=>b.disabled=true);
+  if(busy)return;busy=true;[start,pause,resume,stop,signOut].forEach(b=>b.disabled=true);
   try{await fn();await refresh();}
   catch(error){detail.textContent='Could not update shift: '+(error?.message||'Database error');}
-  finally{busy=false;render();[start,pause,resume,stop].forEach(b=>b.disabled=false);}
+  finally{busy=false;render();[start,pause,resume,stop,signOut].forEach(b=>b.disabled=false);}
  }
  start.addEventListener('click',()=>act(async()=>{
   if(session)return;
@@ -117,8 +117,24 @@ export async function mountShiftControls({db,user,role,anchorId='pageMessage',on
   const extra=session.status==='on_break'&&session.break_started_at?Math.max(0,Math.floor((Date.now()-new Date(session.break_started_at).getTime())/1000)):0;
   const {data,error}=await db.from('studio_shift_sessions').update({status:'ended',ended_at:new Date().toISOString(),break_started_at:null,total_break_seconds:Number(session.total_break_seconds||0)+extra,updated_at:new Date().toISOString()}).eq('id',session.id).in('status',ACTIVE_STATUSES).select('id').maybeSingle();
   if(error)throw error;if(!data)throw new Error('Shift state changed in another tab. Refresh this page.');
-  session=null;ended=true;detail.textContent='Shift ended. Your saved work is preserved. Return to the portal to start another shift.';
+  session=null;ended=true;detail.textContent='Shift ended. Your saved work is preserved. You can now sign out here or start another shift.';
  }));
+ signOut.addEventListener('click',async()=>{
+  if(busy)return;
+  if(!window.confirm(session?'Your shift is still active. Sign out will save eligible work, end the shift and sign you out of this device. Continue?':'Sign out of Savannah on this device?'))return;
+  busy=true;[start,pause,resume,stop,signOut].forEach(b=>b.disabled=true);
+  try{
+   if(session){
+    const ready=await beforeStop();if(ready===false)throw new Error('Work could not be saved. Your shift remains active and you are still signed in.');
+    const extra=session.status==='on_break'&&session.break_started_at?Math.max(0,Math.floor((Date.now()-new Date(session.break_started_at).getTime())/1000)):0;
+    const {data,error}=await db.from('studio_shift_sessions').update({status:'ended',ended_at:new Date().toISOString(),break_started_at:null,total_break_seconds:Number(session.total_break_seconds||0)+extra,updated_at:new Date().toISOString()}).eq('id',session.id).in('status',ACTIVE_STATUSES).select('id').maybeSingle();
+    if(error)throw error;if(!data)throw new Error('Shift state changed in another tab. Refresh this page and try again.');
+    session=null;ended=true;
+   }
+   const {error:authError}=await db.auth.signOut();if(authError)throw authError;
+   window.location.replace('portal-access.html?signedout=1');
+  }catch(error){detail.textContent='Sign out failed: '+(error?.message||'Unknown error')+'. Your current page remains open.';busy=false;render();[start,pause,resume,stop,signOut].forEach(b=>b.disabled=false);}
+ });
  try{await refresh();}catch(error){detail.textContent='Shift controls unavailable: '+(error?.message||'Database access error');start.disabled=true;}
  timer=setInterval(()=>{if(session)render();},1000);
  return ()=>{if(timer)clearInterval(timer);host.remove();};
