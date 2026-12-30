@@ -95,6 +95,7 @@ async function loadQueue(){
   docs.push({...d,...t,annotator_email:email});
  }
  renderQueue();
+ const requested=new URLSearchParams(window.location.search).get('document_id');const selected=docs.find(d=>d.id===requested);if(selected)openDoc(selected);
 }
 async function decide(outcome){
  if(!currentDoc)return;
