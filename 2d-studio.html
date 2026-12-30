@@ -113,7 +113,7 @@ function render(){
    if(a.label&&!choices.includes(a.label))choices.unshift(a.label);
    classEditor.replaceChildren(...choices.map(value=>{const option=document.createElement('option');option.value=value;option.textContent=value;return option;}));
    classEditor.value=a.label||'';
-   classEditor.onchange=()=>{a.label=classEditor.value;selected=a.id;$('classSelect').value=a.label;$('saveState').textContent='Unsaved changes';render();};
+   classEditor.onchange=()=>{a.label=classEditor.value;a.color=classColor(a.label);selected=a.id;$('classSelect').value=a.label;$('objectColor').value=a.color;$('saveState').textContent='Unsaved changes';render();};
    card.append(classLabel,classEditor);
   }
   const actions=el('div','tools'),pick=el('button','btn secondary','Select / move / resize'),del=el('button','btn red','Delete');
@@ -121,6 +121,7 @@ function render(){
   del.onclick=()=>{items=items.filter(x=>x.id!==a.id);selected=null;render();syncObjectStyleControls();$('saveState').textContent='Unsaved changes';};
   actions.append(pick,del);card.append(actions);list.append(card);
  });if(!items.length)list.append(el('p','muted','No annotations yet.'));
+ syncObjectStyleControls();
 }
 function configureTaskTools(type){const map={bbox:'bbox',segmentation:'polygon',keypoints:'keypoint',polyline:'polyline'};const active=map[type]||'bbox';document.querySelectorAll('.tool').forEach(b=>{b.style.display='';b.classList.toggle('active',b.dataset.tool===active);});tool=active;syncHandKeypointControls();setToolInstructions(active);}
 function setToolInstructions(active){const messages={select:'Select mode: click an existing object to select it, drag it to move, and use its handles or vertices to edit its shape.',bbox:'Bounding-box mode: drag around each object. Select an existing box to move, resize or change its class.',polygon:'Instance segmentation mode: click polygon vertices around one object, then double-click to finish.',polyline:'Polyline mode: click vertices along the feature, then double-click to finish.',brush:'Brush mode: click and drag to paint a freehand stroke. The stroke is saved as a thick editable polyline.',keypoint:'Keypoint mode: choose a landmark and click its location.'};$('validation').textContent=messages[active]||messages.bbox;}
