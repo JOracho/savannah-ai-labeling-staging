@@ -1017,17 +1017,36 @@ async function loadAdminClientFiles(){
 $('refreshClientFiles')?.addEventListener('click',async()=>{const button=$('refreshClientFiles');button.disabled=true;try{await loadAdminClientFiles();message('adminClientFilesMessage','Client file list refreshed.','success');}catch(e){message('adminClientFilesMessage',e.message||'Unable to load client files.','error');}finally{button.disabled=false;}});
 async function loadAdminProjectRequests(){
  const root=$('adminProjectRequests');root.replaceChildren();
- const {data,error}=await supabase.from('project_requests').select('id,contact_name,contact_email,company,project_title,service_type,data_type,estimated_volume,target_deadline,project_brief,status,created_at').order('created_at',{ascending:false});
+ const {data,error}=await supabase.from('project_requests').select('id,submitted_by,contact_name,contact_email,company,project_title,service_type,data_type,estimated_volume,target_deadline,project_brief,preferred_workspace,converted_project_id,status,created_at').order('created_at',{ascending:false});
  if(error)throw error;
  if(!data?.length){const p=document.createElement('p');p.className='muted';p.textContent='No client project requests have been submitted yet.';root.append(p);return;}
  for(const r of data){
   const card=document.createElement('article');card.className='subpanel';const head=document.createElement('div');head.className='project-top';const title=document.createElement('strong');title.textContent=r.project_title;const status=document.createElement('span');status.className='pill';status.textContent=requestStatusLabel(r.status);head.append(title,status);card.append(head);
-  card.append(requestDetail('Client',r.contact_name+' · '+r.contact_email));if(r.company)card.append(requestDetail('Company',r.company));card.append(requestDetail('Service',r.service_type),requestDetail('Data type',r.data_type),requestDetail('Estimated volume',r.estimated_volume),requestDetail('Deadline',requestDate(r.target_deadline)));
+  card.append(requestDetail('Client',r.contact_name+' · '+r.contact_email));if(r.company)card.append(requestDetail('Company',r.company));card.append(requestDetail('Service',r.service_type),requestDetail('Data type',r.data_type),requestDetail('Estimated volume',r.estimated_volume),requestDetail('Deadline',requestDate(r.target_deadline)),requestDetail('Preferred workspace',r.preferred_workspace||'Discuss with Savannah'));
   const brief=document.createElement('div');brief.style.whiteSpace='pre-wrap';brief.style.background='#fff';brief.style.border='1px solid #e7e3d8';brief.style.borderRadius='6px';brief.style.padding='12px';brief.style.marginTop='10px';brief.textContent=r.project_brief;card.append(brief);
   const meta=document.createElement('p');meta.className='hint';meta.textContent='Received '+new Date(r.created_at).toLocaleString()+' · Request '+r.id;card.append(meta);
   const controls=document.createElement('div');controls.style.display='flex';controls.style.flexWrap='wrap';controls.style.gap='8px';controls.style.alignItems='center';controls.style.marginTop='12px';const select=document.createElement('select');select.setAttribute('aria-label','Update request status');select.style.padding='10px';select.style.border='1px solid #d7d9d2';select.style.borderRadius='4px';select.style.font='inherit';
-  for(const [v,l] of [['submitted','Submitted'],['reviewing','Under review'],['quoted','Quote sent'],['accepted','Accepted'],['declined','Declined']]){const o=document.createElement('option');o.value=v;o.textContent=l;select.append(o);}select.value=r.status;
-  const save=document.createElement('button');save.type='button';save.className='btn secondary';save.textContent='Update request status';save.addEventListener('click',async()=>{save.disabled=true;try{const {data:updated,error:ue}=await supabase.from('project_requests').update({status:select.value}).eq('id',r.id).eq('status',r.status).select('id,status').maybeSingle();if(ue)throw ue;if(!updated)throw new Error('This request changed since it was loaded. Refresh and try again.');message('adminProjectRequestsMessage','Request status updated to '+requestStatusLabel(updated.status)+'.','success');await loadAdminProjectRequests();}catch(e){message('adminProjectRequestsMessage',e.message||'Unable to update request status.','error');save.disabled=false;}});controls.append(select,save);card.append(controls);root.append(card);
+  for(const [v,l] of [['submitted','Submitted'],['reviewing','Under review'],['quoted','Quote sent'],['accepted','Accepted'],['declined','Declined'],['converted','Converted to project']]){const o=document.createElement('option');o.value=v;o.textContent=l;select.append(o);}select.value=r.status;if(r.status==='converted'){select.disabled=true;}
+  const save=document.createElement('button');save.type='button';save.className='btn secondary';save.textContent='Update request status';save.addEventListener('click',async()=>{save.disabled=true;try{const {data:updated,error:ue}=await supabase.from('project_requests').update({status:select.value}).eq('id',r.id).eq('status',r.status).select('id,status').maybeSingle();if(ue)throw ue;if(!updated)throw new Error('This request changed since it was loaded. Refresh and try again.');message('adminProjectRequestsMessage','Request status updated to '+requestStatusLabel(updated.status)+'.','success');await loadAdminProjectRequests();}catch(e){message('adminProjectRequestsMessage',e.message||'Unable to update request status.','error');save.disabled=false;}});if(r.status==='converted'&&r.converted_project_id){
+   const linked=document.createElement('p');linked.className='hint';linked.style.color='#245a32';linked.textContent='Converted to Savannah project · '+r.converted_project_id;card.append(linked);
+  }
+  controls.append(select,save);
+  if(r.status==='accepted'&&!r.converted_project_id){
+   const convert=document.createElement('button');convert.type='button';convert.className='btn';convert.textContent='Convert to Savannah project';
+   convert.addEventListener('click',async()=>{
+    convert.disabled=true;save.disabled=true;select.disabled=true;
+    try{
+     const {data:projectId,error:convertError}=await callNeonRpc('admin_convert_project_request',{p_request_id:r.id});
+     if(convertError)throw convertError;
+     if(!projectId)throw new Error('The request was not converted. Confirm that the request is accepted and the client has a registered account.');
+     message('adminProjectRequestsMessage','Project created successfully. Refreshing the Admin Portal so it appears in task assignment.','success');
+     await loadAdminProjectRequests();
+     setTimeout(()=>window.location.reload(),1200);
+    }catch(e){message('adminProjectRequestsMessage',e.message||'Unable to convert this request.','error');convert.disabled=false;save.disabled=false;select.disabled=false;}
+   });
+   controls.append(convert);
+  }
+  card.append(controls);root.append(card);
  }
 }
 $('clientProjectRequestForm').addEventListener('submit',async(event)=>{
@@ -1035,7 +1054,7 @@ $('clientProjectRequestForm').addEventListener('submit',async(event)=>{
  try{const user=currentPortalUser;if(!user||user.app_metadata?.role!=='client')throw new Error('Sign in with a client account to submit a project request.');
   const email=$('requestContactEmail').value.trim(),link=$('requestDatasetLink').value.trim();if(link){const parsed=new URL(link);if(parsed.protocol!=='https:')throw new Error('Dataset links must use HTTPS.');}
   const brief=['Project instructions and quality requirements:\n'+$('requestBrief').value.trim(),'Dataset link (restricted HTTPS): '+(link||'Not supplied yet; coordinate secure transfer with Savannah.'),'Preferred annotation workspace: '+$('requestToolPreference').value].join('\n\n');
-  const payload={submitted_by:user.id,contact_name:$('requestContactName').value.trim(),contact_email:email,company:$('requestCompany').value.trim()||null,project_title:$('requestProjectTitle').value.trim(),service_type:$('requestServiceType').value,data_type:$('requestDataType').value.trim()||null,estimated_volume:$('requestVolume').value.trim()||null,target_deadline:$('requestDeadline').value||null,project_brief:brief};
+  const payload={submitted_by:user.id,contact_name:$('requestContactName').value.trim(),contact_email:email,company:$('requestCompany').value.trim()||null,project_title:$('requestProjectTitle').value.trim(),service_type:$('requestServiceType').value,data_type:$('requestDataType').value.trim()||null,estimated_volume:$('requestVolume').value.trim()||null,target_deadline:$('requestDeadline').value||null,project_brief:brief,preferred_workspace:$('requestToolPreference').value};
   const selectedFiles=Array.from($('requestFiles').files||[]);
   const {data,error}=await supabase.from('project_requests').insert(payload).select('id').single();if(error)throw error;
   if(selectedFiles.length){
