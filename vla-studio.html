@@ -290,7 +290,7 @@ async function initialise(){
    const {data:docs,error:docError}=await neon.from('vla_annotation_documents').select('id,task_id,project_id,action_segments,temporal_captions,task_caption,annotation_status,trigger_qa_result,version,qa_feedback,assigned_annotator_id').eq('task_id',task.id).limit(1);
    if(docError)throw docError;documentRows=docs||[];
   }else{
-   const {data:docs,error:docError}=await neon.from('vla_annotation_documents').select('id,task_id,project_id,action_segments,temporal_captions,task_caption,annotation_status,trigger_qa_result,version,qa_feedback,assigned_annotator_id').eq('assigned_annotator_id',user.id).order('updated_at',{ascending:false}).limit(1);
+   let assignedQuery=neon.from('vla_annotation_documents').select('id,task_id,project_id,action_segments,temporal_captions,task_caption,annotation_status,trigger_qa_result,version,qa_feedback,assigned_annotator_id').eq('assigned_annotator_id',user.id);const requestedDocId=new URLSearchParams(window.location.search).get('document_id');if(requestedDocId)assignedQuery=assignedQuery.eq('id',requestedDocId);const {data:docs,error:docError}=await assignedQuery.order('updated_at',{ascending:false}).limit(1);
    if(docError)throw docError;documentRows=docs||[];
    if(!documentRows.length){showNoJobs('No task is currently assigned. Your shift controls remain available while you wait.');return;}
    const {data:taskRow,error:taskError}=await neon.from('vla_tasks').select('id,project_id,video_title,video_url,duration_seconds,license_info,source_attribution').eq('id',documentRows[0].task_id).single();
