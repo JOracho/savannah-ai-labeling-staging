@@ -4,7 +4,7 @@ const MAX_FILE = 50 * 1024 * 1024;
 const MAX_TOTAL = 150 * 1024 * 1024;
 const MAX_FILES = 10;
 const ORIGINS = new Set(["https://joracho.github.io", "http://localhost:3000", "http://127.0.0.1:5500"]);
-const MIME = { zip:"application/zip", tar:"application/x-tar", gz:"application/gzip", pcd:"application/octet-stream", bin:"application/octet-stream", png:"image/png", jpg:"image/jpeg", jpeg:"image/jpeg", webp:"image/webp", mp4:"video/mp4", json:"application/json", csv:"text/csv", pdf:"application/pdf", txt:"text/plain" };
+const MIME = { zip:"application/zip", tar:"application/x-tar", gz:"application/gzip", pcd:"application/octet-stream", bin:"application/octet-stream", png:"image/png", jpg:"image/jpeg", jpeg:"image/jpeg", webp:"image/webp", mp4:"video/mp4", json:"application/json", csv:"text/csv", pdf:"application/pdf", txt:"text/plain", doc:"application/msword", docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document", rtf:"application/rtf", odt:"application/vnd.oasis.opendocument.text", xls:"application/vnd.ms-excel", xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ods:"application/vnd.oasis.opendocument.spreadsheet", ppt:"application/vnd.ms-powerpoint", pptx:"application/vnd.openxmlformats-officedocument.presentationml.presentation", odp:"application/vnd.oasis.opendocument.presentation" };
 const AWS_REGION = process.env.AWS_REGION || "eu-central-1";
 const AWS_ENDPOINT = process.env.AWS_ENDPOINT_URL_S3;
 const AWS_ACCESS_KEY = process.env.AWS_ACCESS_KEY_ID;
@@ -83,12 +83,15 @@ function fileMeta(f) {
   const size=Number(f.size);
   const lower=name.toLowerCase();
   const ext=lower.endsWith(".tar.gz")?"gz":lower.split(".").pop();
+  const category=f.category==="guidelines"?"guidelines":"dataset";
   const mime=MIME[ext]||String(f.type||"application/octet-stream");
-  const accepted=["zip","tar","gz","pcd","bin","png","jpg","jpeg","webp","mp4","json","csv","pdf","txt"];
-  if(!name || !accepted.some(x=>lower.endsWith("."+x))) throw new Error("Unsupported file type: "+name);
+  const datasetTypes=["zip","tar","gz","pcd","bin","png","jpg","jpeg","webp","mp4","json","csv","txt"];
+  const guidelineTypes=["pdf","doc","docx","txt","rtf","odt","xls","xlsx","csv","ppt","pptx","ods","odp"];
+  const accepted=category==="guidelines"?guidelineTypes:datasetTypes;
+  if(!name || !accepted.includes(ext)) throw new Error((category==="guidelines"?"Unsupported guideline file type: ":"Unsupported dataset file type: ")+name);
   if(!Number.isSafeInteger(size)||size<1||size>MAX_FILE) throw new Error("Each file must be between 1 byte and 50 MB.");
   const safe=name.normalize("NFKC").replace(/[^a-zA-Z0-9._-]+/g,"_").replace(/^\.+/,"").slice(-140)||"client-file";
-  return {name,size,mime,safe};
+  return {name,size,mime,safe,category};
 }
 
 export default {
@@ -117,7 +120,7 @@ export default {
         const files=body.files.map(fileMeta);
         const total=files.reduce((n,f)=>n+f.size,0);
         if(total>MAX_TOTAL) return json({error:"Combined upload must be 150 MB or smaller."},413,headers);
-        const rows=files.map(f=>({project_request_id:requestId,uploaded_by:c.sub,file_name:f.name,storage_path:"client-requests/"+requestId+"/"+crypto.randomUUID()+"-"+f.safe,mime_type:f.mime,file_size_bytes:f.size,upload_status:"pending"}));
+        const rows=files.map(f=>({project_request_id:requestId,uploaded_by:c.sub,file_name:f.name,storage_path:"client-requests/"+requestId+"/"+crypto.randomUUID()+"-"+f.safe,mime_type:f.mime,file_size_bytes:f.size,file_category:f.category,upload_status:"pending"}));
         await db("/project_request_files",token,{method:"POST",headers:{Prefer:"return=representation"},body:JSON.stringify(rows)});
         const uploads=[];
         for(let i=0;i<rows.length;i++) {
@@ -152,11 +155,11 @@ export default {
 
       if(action==="admin_list_client_files") {
         if(!["admin","reviewer"].includes(me.role)) return json({error:"Administrator or reviewer access is required."},403,headers);
-        const rows=await db("/project_request_files?select=id,project_request_id,uploaded_by,file_name,storage_path,mime_type,file_size_bytes,upload_status,created_at,project_requests(project_title,contact_name,contact_email)&order=created_at.desc&limit=500",token);
+        const rows=await db("/project_request_files?select=id,project_request_id,uploaded_by,file_name,storage_path,mime_type,file_size_bytes,file_category,upload_status,created_at,project_requests(project_title,contact_name,contact_email)&order=created_at.desc&limit=500",token);
         const files=[];
         for(const row of rows) {
           const download_url=row.upload_status==="received" ? await signedS3Url("GET",row.storage_path,300) : null;
-          files.push({id:row.id,project_request_id:row.project_request_id,file_name:row.file_name,storage_path:row.storage_path,mime_type:row.mime_type,file_size_bytes:row.file_size_bytes,upload_status:row.upload_status,created_at:row.created_at,project:row.project_requests||{},download_url});
+          files.push({id:row.id,project_request_id:row.project_request_id,file_name:row.file_name,storage_path:row.storage_path,mime_type:row.mime_type,file_size_bytes:row.file_size_bytes,file_category:row.file_category,upload_status:row.upload_status,created_at:row.created_at,project:row.project_requests||{},download_url});
         }
         return json({success:true,files},200,headers);
       }
