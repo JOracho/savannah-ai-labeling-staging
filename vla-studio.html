@@ -275,7 +275,7 @@ async function initialise(){
   user=sessionData.session.user;
   const {data:profile,error:profileError}=await neon.from('profiles').select('role,account_status').eq('id',user.id).single();
   if(profileError||!profile||!['admin','annotator'].includes(profile.role)||profile.account_status!=='active'){showMessage('Access denied. Sign in with an active annotator or administrator account.','error');return;}
-  await mountShiftControls({db:neon,user,role:profile.role,onStatusChange:status=>{shiftStatus=status;applySubmissionView();},beforeStop:async()=>{
+  if(!new URLSearchParams(window.location.search).has('embedded'))await mountShiftControls({db:neon,user,role:profile.role,onStatusChange:status=>{shiftStatus=status;applySubmissionView();},beforeStop:async()=>{
     if(saveTimer){clearTimeout(saveTimer);saveTimer=null;}
     if(dirty){const saved=await saveDocument(false);if(!saved)return false;}
     return true;
