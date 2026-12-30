@@ -127,7 +127,7 @@ async function init(){
   const {data:s,error:se}=await db.auth.getSession();if(se||!s?.session?.user){message('Please sign in through the Savannah portal first.','error');return;}
   user=s.session.user;
   const {data:p,error:pe}=await db.from('profiles').select('role,account_status').eq('id',user.id).single();
-  if(pe||!p||!['admin','reviewer'].includes(p.role)||p.account_status!=='active'){message('Access denied. This workspace requires an active QA or administrator account.','error');return;}
+  if(pe||!p||!['admin','reviewer','qa'].includes(p.role)||p.account_status!=='active'){message('Access denied. This workspace requires an active QA or administrator account.','error');return;}
   if(!new URLSearchParams(window.location.search).has('embedded'))await mountShiftControls({db,user,role:p.role,anchorId:'message',onStatusChange:status=>{shiftStatus=status;applyShiftGate();}});
   profile=p;await loadQueue();$('workspace').classList.remove('hide');message('Signed in as '+p.role+'. QA workspace is ready.','success');
  }catch(err){message('Unable to open QA Studio: '+(err.message||'Unknown error'),'error');}
