@@ -59,7 +59,7 @@ async function loadAnnotatorQueue(){
  const tasks=[];
  const {data:docs2,error:e2}=await db.from('native_2d_documents').select('id,task_id,annotation_status,updated_at').eq('assigned_annotator_id',user.id).in('annotation_status',activeStatuses).order('updated_at',{ascending:false});
  if(e2)throw e2;
- for(const d of docs2||[]){const {data:t,error}=await db.from('native_2d_tasks').select('title').eq('id',d.task_id).single();if(error)throw error;tasks.push(makeTask(t.title,'Image annotation · Native 2D',d.annotation_status,'2d-studio.html?embedded=1&document_id='+encodeURIComponent(d.id),'2D'));}
+ for(const d of docs2||[]){const {data:t,error}=await db.from('native_2d_tasks').select('title,annotation_type').eq('id',d.task_id).single();if(error)throw error;const modality={bbox:'Bounding Box',segmentation:'Instance Segmentation',keypoints:'Keypoints',polyline:'Polyline'}[t.annotation_type]||'2D Annotation';tasks.push(makeTask(t.title,modality+' · Native 2D',d.annotation_status,'2d-studio.html?embedded=1&document_id='+encodeURIComponent(d.id),modality));}
  const {data:docsV,error:ev}=await db.from('vla_annotation_documents').select('id,task_id,annotation_status,updated_at').eq('assigned_annotator_id',user.id).in('annotation_status',activeStatuses).order('updated_at',{ascending:false});
  if(ev)throw ev;
  for(const d of docsV||[]){const {data:t,error}=await db.from('vla_tasks').select('video_title').eq('id',d.task_id).single();if(error)throw error;tasks.push(makeTask(t.video_title||'Video annotation task','Video intelligence · VLA',d.annotation_status,'vla-studio.html?embedded=1&document_id='+encodeURIComponent(d.id),'VLA'));}
@@ -69,7 +69,7 @@ async function loadQaQueue(){
  const tasks=[];
  const {data:docs2,error:e2}=await db.from('native_2d_documents').select('id,task_id,annotation_status,submitted_at').eq('annotation_status','ready_for_main_qa').order('submitted_at',{ascending:true});
  if(e2)throw e2;
- for(const d of docs2||[]){const {data:t,error}=await db.from('native_2d_tasks').select('title').eq('id',d.task_id).single();if(error)throw error;tasks.push(makeTask(t.title,'Image annotation · Independent QA',d.annotation_status,'2d-studio.html?embedded=1&document_id='+encodeURIComponent(d.id),'2D QA'));}
+ for(const d of docs2||[]){const {data:t,error}=await db.from('native_2d_tasks').select('title,annotation_type').eq('id',d.task_id).single();if(error)throw error;const modality={bbox:'Bounding Box',segmentation:'Instance Segmentation',keypoints:'Keypoints',polyline:'Polyline'}[t.annotation_type]||'2D Annotation';tasks.push(makeTask(t.title,modality+' · Independent QA',d.annotation_status,'2d-studio.html?embedded=1&document_id='+encodeURIComponent(d.id),modality+' QA'));}
  const {data:docsV,error:ev}=await db.from('vla_annotation_documents').select('id,task_id,annotation_status,submitted_at').eq('annotation_status','ready_for_main_qa').order('submitted_at',{ascending:true});
  if(ev)throw ev;
  for(const d of docsV||[]){const {data:t,error}=await db.from('vla_tasks').select('video_title').eq('id',d.task_id).single();if(error)throw error;tasks.push(makeTask(t.video_title||'Video QA task','Video intelligence · Independent QA',d.annotation_status,'vla-qa-studio.html?embedded=1&document_id='+encodeURIComponent(d.id),'VLA QA'));}
