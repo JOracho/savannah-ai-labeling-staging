@@ -1,123 +1,123 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#071a3a">
-<meta name="description" content="Welcome to Savannah Studio, the unified annotation and AI data workspace.">
-<title>Welcome to Savannah Studio | Savannah AI Labeling</title>
+<meta name="description" content="Savannah Studio unified annotation and QA workspace.">
+<title>Savannah Studio | Savannah AI Labeling</title>
 <style>
 :root{color-scheme:dark;--navy:#071a3a;--navy2:#0b2854;--blue:#1769e8;--cyan:#62c8ff;--white:#f5f9ff;--muted:#b7c8df}
-*{box-sizing:border-box}
-html,body{min-height:100%;margin:0}
-body{font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:var(--white);background:radial-gradient(ellipse at 78% 18%,#1557a54d 0,transparent 38%),radial-gradient(ellipse at 15% 82%,#087cc733 0,transparent 35%),linear-gradient(135deg,#06142e 0%,#09234a 52%,#06162f 100%);overflow-x:hidden}
-body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.19;background-image:linear-gradient(#7ebcff12 1px,transparent 1px),linear-gradient(90deg,#7ebcff12 1px,transparent 1px);background-size:54px 54px;mask-image:linear-gradient(to bottom,black,transparent 92%)}
-a{color:inherit;text-decoration:none}
-.shell{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;width:min(1240px,92%);margin:auto}
-header{height:82px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff1b}
-.brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:1.6px;font-size:13px}
-.mark{width:39px;height:39px;border:1px solid #63baff8c;border-radius:12px;display:grid;place-items:center;background:linear-gradient(145deg,#1a75ee66,#45c3ff18);box-shadow:0 0 28px #188bff30}
-.mark svg{width:22px;height:22px}
-.brand small{display:block;color:#8da9cc;font-size:9px;letter-spacing:2.1px;font-weight:700;margin-top:2px}
-.header-right{color:#a9bfdd;font-size:12px;letter-spacing:.3px}
-main{flex:1;display:flex;flex-direction:column;justify-content:center;padding:68px 0 42px}
-.hero{max-width:900px;margin:0 auto;text-align:center}
-.eyebrow{display:inline-flex;align-items:center;gap:9px;border:1px solid #65baff4d;background:#0e3a6c66;padding:8px 14px;border-radius:999px;color:#a9dcff;font-size:10px;font-weight:800;letter-spacing:2px;text-transform:uppercase}
-.pulse{width:7px;height:7px;background:#5bc5ff;border-radius:50%;box-shadow:0 0 13px #5bc5ff}
-h1{font-size:clamp(42px,7vw,76px);line-height:1.03;letter-spacing:-2.8px;margin:25px 0 17px;font-weight:760}
-h1 span{background:linear-gradient(95deg,#fff 8%,#9bdcff 53%,#5d9cff 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
-.lead{max-width:680px;margin:0 auto;color:#b8cbe4;font-size:clamp(15px,2vw,18px);line-height:1.8}
-.capabilities{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:47px auto 0;max-width:920px}
-.capability{border:1px solid #9ccaff26;background:linear-gradient(145deg,#ffffff0c,#ffffff04);border-radius:13px;padding:17px 12px 16px;min-height:105px;backdrop-filter:blur(8px)}
-.cap-icon{width:30px;height:30px;margin:0 auto 10px;border-radius:9px;display:grid;place-items:center;color:#8bd4ff;background:#1b67b64d;font-size:16px}
-.capability strong{font-size:12px;letter-spacing:.25px}
-.capability small{display:block;color:#8fa9c9;font-size:10px;margin-top:4px}
-.bottom{display:flex;justify-content:center;padding:26px 0 38px}
-.start-panel{width:min(560px,100%);padding:23px 25px 21px;border:1px solid #8bc7ff4a;border-radius:17px;background:linear-gradient(120deg,#103a70c9,#0a2854d9);box-shadow:0 20px 65px #0005,0 0 50px #1779e51c;text-align:center}
-.start-panel h2{font-size:18px;margin:0 0 5px;letter-spacing:.1px}
-.start-panel p{color:#a9bfdc;font-size:12px;margin:0 0 17px}
-.start-btn{width:100%;border:0;border-radius:9px;padding:16px 20px;background:linear-gradient(100deg,#1769e8,#258df5);color:white;font:800 13px/1 Inter,ui-sans-serif,system-ui,sans-serif;letter-spacing:2.3px;cursor:pointer;box-shadow:0 8px 24px #1268e866;transition:transform .18s,filter .18s}
-.start-btn:hover{transform:translateY(-2px);filter:brightness(1.12)}
-.start-btn:disabled{opacity:.55;cursor:wait;transform:none}
-.status{min-height:19px;color:#c1dcf7;font-size:11px;margin-top:11px}
-.signin{display:block;margin-top:5px;color:#8fcfff;font-size:11px;text-decoration:underline;text-underline-offset:3px}
-footer{border-top:1px solid #ffffff1b;padding:18px 0 22px;display:flex;justify-content:space-between;gap:12px;color:#7892b5;font-size:9px;letter-spacing:1.7px;font-weight:700}
-@media(max-width:680px){header{height:70px}.header-right{font-size:10px}.capabilities{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:32px}.capability{min-height:94px}main{padding:50px 0 25px}h1{letter-spacing:-1.8px}.bottom{padding:18px 0 28px}footer{font-size:8px;letter-spacing:1px}}
+*{box-sizing:border-box}html,body{min-height:100%;margin:0}body{font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:var(--white);background:radial-gradient(ellipse at 78% 18%,#1557a54d 0,transparent 38%),radial-gradient(ellipse at 15% 82%,#087cc733 0,transparent 35%),linear-gradient(135deg,#06142e 0%,#09234a 52%,#06162f 100%);overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.15;background-image:linear-gradient(#7ebcff12 1px,transparent 1px),linear-gradient(90deg,#7ebcff12 1px,transparent 1px);background-size:54px 54px}
+.shell{position:relative;z-index:1;width:min(1280px,94%);margin:auto;min-height:100vh;display:flex;flex-direction:column}
+header{height:78px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff1b}
+.brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:1.6px;font-size:13px}.mark{width:39px;height:39px;border:1px solid #63baff8c;border-radius:12px;display:grid;place-items:center;background:linear-gradient(145deg,#1a75ee66,#45c3ff18)}.mark svg{width:22px;height:22px}.brand small{display:block;color:#8da9cc;font-size:9px;letter-spacing:2.1px;margin-top:2px}.header-right{color:#a9bfdd;font-size:12px}
+main{flex:1;padding:40px 0 34px}.hero{text-align:center;max-width:920px;margin:0 auto}.eyebrow{display:inline-flex;align-items:center;gap:9px;border:1px solid #65baff4d;background:#0e3a6c66;padding:8px 14px;border-radius:999px;color:#a9dcff;font-size:10px;font-weight:800;letter-spacing:2px;text-transform:uppercase}.pulse{width:7px;height:7px;background:#5bc5ff;border-radius:50%;box-shadow:0 0 13px #5bc5ff}
+h1{font-size:clamp(40px,6vw,70px);line-height:1.04;letter-spacing:-2.5px;margin:22px 0 15px}h1 span{background:linear-gradient(95deg,#fff 8%,#9bdcff 53%,#5d9cff 100%);-webkit-background-clip:text;background-clip:text;color:transparent}.lead{max-width:720px;margin:0 auto;color:#b8cbe4;font-size:17px;line-height:1.8}
+.capabilities{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:38px auto 0;max-width:970px}.capability{border:1px solid #9ccaff26;background:linear-gradient(145deg,#ffffff0c,#ffffff04);border-radius:13px;padding:17px 12px;min-height:105px}.cap-icon{width:30px;height:30px;margin:0 auto 10px;border-radius:9px;display:grid;place-items:center;color:#8bd4ff;background:#1b67b64d;font-size:16px}.capability strong{font-size:12px}.capability small{display:block;color:#8fa9c9;font-size:10px;margin-top:4px}
+.bottom{display:flex;justify-content:center;padding:30px 0 15px}.start-panel{width:min(560px,100%);padding:23px 25px 21px;border:1px solid #8bc7ff4a;border-radius:17px;background:linear-gradient(120deg,#103a70c9,#0a2854d9);box-shadow:0 20px 65px #0005;text-align:center}.start-panel h2{font-size:18px;margin:0 0 5px}.start-panel p{color:#a9bfdc;font-size:12px;margin:0 0 17px}.start-btn,.primary{width:100%;border:0;border-radius:9px;padding:16px 20px;background:linear-gradient(100deg,#1769e8,#258df5);color:white;font-weight:800;letter-spacing:2px;cursor:pointer}.start-btn:disabled{opacity:.55;cursor:wait}.status{min-height:20px;color:#c1dcf7;font-size:11px;margin-top:11px}.signin{display:block;margin-top:5px;color:#8fcfff;font-size:11px;text-decoration:underline}
+#queueView{display:none}.queue-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:18px}.queue-head h1{font-size:clamp(28px,4vw,42px);letter-spacing:-1px;margin:10px 0}.queue-head p{color:#b8cbe4;margin:0}.queue-tools{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.secondary{border:1px solid #75baff88;background:#0b3260;color:#eaf5ff;border-radius:8px;padding:10px 14px;font-weight:700;cursor:pointer}.queue-grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}.panel{border:1px solid #8bc7ff35;background:#09264dcc;border-radius:13px;padding:18px;box-shadow:0 12px 35px #0002}.panel h2{font-size:18px;margin:0 0 6px}.muted{color:#a9bfdc;font-size:12px}.queue-list{display:grid;gap:10px;margin-top:16px}.task{width:100%;text-align:left;border:1px solid #8bc7ff35;background:#0a1f40;border-radius:10px;padding:15px;color:#f5f9ff;cursor:pointer}.task:hover{border-color:#62c8ff;transform:translateY(-1px)}.task strong{display:block;font-size:14px}.task small{display:block;color:#a9bfdc;margin-top:5px}.tag{display:inline-block;margin-top:9px;padding:3px 8px;border-radius:20px;background:#123e70;color:#bfe5ff;font-size:10px;text-transform:uppercase;letter-spacing:.8px}.empty{border:1px dashed #8bc7ff55;border-radius:10px;padding:22px;color:#b8cbe4;text-align:center;margin-top:15px}.workspace-frame{display:none;margin-top:16px;border:1px solid #8bc7ff55;border-radius:12px;overflow:hidden;background:#fff}.frame-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px;background:#0b3260;color:#fff}.frame-head button{background:transparent;color:#fff;border:1px solid #8bc7ff88;border-radius:6px;padding:7px 11px;cursor:pointer}.workspace-frame iframe{width:100%;height:calc(100vh - 175px);min-height:650px;border:0;background:#f7f5ef}
+footer{border-top:1px solid #ffffff1b;padding:17px 0 20px;display:flex;justify-content:space-between;gap:12px;color:#7892b5;font-size:9px;letter-spacing:1.5px;font-weight:700}
+@media(max-width:760px){.capabilities{grid-template-columns:repeat(2,1fr)}.queue-grid{grid-template-columns:1fr}.queue-head h1{font-size:32px}.workspace-frame iframe{height:75vh;min-height:560px}header{height:68px}.header-right{font-size:10px}}@media(max-width:430px){.brand{font-size:11px}.capability{padding:14px 8px}.start-panel{padding:20px 16px}}
 </style>
 </head>
-<body>
-<div class="shell">
-<header>
- <a class="brand" href="studio.html" aria-label="Savannah Studio home"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 17.5 12 4l8 13.5H4Z"/><path d="m8.2 17.5 3.8-6.4 3.8 6.4M12 4v7.1"/></svg></span><span>SAVANNAH<small>AI LABELING PLATFORM</small></span></a>
- <div class="header-right">ONE WORKSPACE · BUILT FOR QUALITY</div>
-</header>
+<body><div class="shell">
+<header><a class="brand" href="studio.html" aria-label="Savannah Studio home"><span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 17.5 12 4l8 13.5H4Z"/><path d="m8.2 17.5 3.8-6.4 3.8 6.4M12 4v7.1"/></svg></span><span>SAVANNAH<small>AI LABELING PLATFORM</small></span></a><div class="header-right">ONE WORKSPACE · BUILT FOR QUALITY</div></header>
 <main>
- <section class="hero">
-  <div class="eyebrow"><span class="pulse"></span> ONE UNIFIED WORKSPACE</div>
-  <h1>Welcome to<br><span>Savannah Studio</span></h1>
-  <p class="lead">A single, intelligent workspace for high-quality AI data operations. Bring image annotation, video intelligence, language evaluation and localization together in one consistent experience.</p>
-  <div class="capabilities">
-   <div class="capability"><div class="cap-icon">▧</div><strong>Image Annotation</strong><small>Boxes · Polygons · Keypoints</small></div>
-   <div class="capability"><div class="cap-icon">▶</div><strong>Video Intelligence</strong><small>Actions · Temporal Captions</small></div>
-   <div class="capability"><div class="cap-icon">✳</div><strong>LLM Evaluation</strong><small>Scoring · Preference Ranking</small></div>
-   <div class="capability"><div class="cap-icon">文</div><strong>Localization</strong><small>Translation · Language QA</small></div>
-  </div>
- </section>
- <section class="bottom">
-  <div class="start-panel">
-   <h2>Ready to get started?</h2>
-   <p>Start your shift to enter your assigned Savannah workspace.</p>
-   <button class="start-btn" id="startShift" type="button">START</button>
-   <div class="status" id="status" role="status" aria-live="polite">Your secure Savannah session will be checked before your shift begins.</div>
-   <a class="signin" id="signIn" href="portal-access.html">Sign in to Savannah</a>
-  </div>
- </section>
-</main>
-<footer><span>SAVANNAH AI LABELING</span><span>BUILT FOR QUALITY AT SCALE</span></footer>
+<section id="welcomeView">
+ <section class="hero"><div class="eyebrow"><span class="pulse"></span> ONE UNIFIED WORKSPACE</div><h1>Welcome to<br><span>Savannah Studio</span></h1><p class="lead">One workspace for image annotation, video intelligence, LLM evaluation and localization. Start your shift to see your assigned queue and continue your work here.</p>
+ <div class="capabilities">
+  <div class="capability"><div class="cap-icon">▧</div><strong>Image Annotation</strong><small>Boxes · Polygons · Keypoints</small></div>
+  <div class="capability"><div class="cap-icon">▶</div><strong>Video Intelligence</strong><small>Actions · Temporal Captions</small></div>
+  <div class="capability"><div class="cap-icon">✳</div><strong>LLM Evaluation</strong><small>Scoring · Preference Ranking</small></div>
+  <div class="capability"><div class="cap-icon">文</div><strong>Localization</strong><small>Translation · Language QA</small></div>
+ </div></section>
+ <section class="bottom"><div class="start-panel"><h2>Ready to get started?</h2><p>Start your shift and open your assigned work queue.</p><button class="start-btn" id="startShift" type="button">START</button><div class="status" id="status" role="status" aria-live="polite">Checking your secure Savannah session…</div><a class="signin" id="signIn" href="portal-access.html">Sign in to Savannah</a></div></section>
+</section>
+<section id="queueView">
+ <div class="queue-head"><div><div class="eyebrow"><span class="pulse"></span> SAVANNAH WORK QUEUE</div><h1 id="queueTitle">Your assigned work</h1><p id="queueSubtitle">Tasks assigned to your account appear here.</p></div><div class="queue-tools"><button class="secondary" id="refreshQueue">Refresh queue</button><button class="secondary" id="backWelcome">Back to welcome</button></div></div>
+ <div id="shiftControls"></div>
+ <div class="queue-grid"><section class="panel"><h2>My queue</h2><p class="muted">Open a task to work in the matching editor. Your queue stays within Savannah Studio.</p><div id="queueList" class="queue-list"><div class="empty">Loading your tasks…</div></div></section>
+ <aside class="panel"><h2>Workspace services</h2><p class="muted">The same Studio workspace routes each task to its relevant editor.</p><div class="capability"><strong>Image annotation</strong><small>2D boxes, polygons, segmentation and keypoints</small></div><div class="capability" style="margin-top:9px"><strong>Video intelligence</strong><small>VLA action segments and temporal captions</small></div><div class="capability" style="margin-top:9px"><strong>LLM evaluation</strong><small>Scoring and preference ranking · queue integration pending</small></div><div class="capability" style="margin-top:9px"><strong>Localization</strong><small>Translation and language QA · queue integration pending</small></div></aside></div>
+ <section id="editorFrame" class="workspace-frame"><div class="frame-head"><strong id="frameTitle">Task workspace</strong><button id="closeFrame" type="button">Back to queue</button></div><iframe id="taskFrame" title="Savannah task editor"></iframe></section>
+</section>
+</main><footer><span>SAVANNAH AI LABELING</span><span>BUILT FOR QUALITY AT SCALE</span></footer>
 </div>
 <script type="module">
 import {createClient,SupabaseAuthAdapter} from 'https://esm.sh/@neondatabase/neon-js@0.9.0-beta';
+import {mountShiftControls} from './shift-tracker.js';
 const AUTH_URL='https://ep-proud-frost-b9l8tcnp.neonauth.c-7.eu-central-1.aws.neon.tech/savannah_staging/auth';
 const DATA_URL='https://ep-proud-frost-b9l8tcnp.apirest.c-7.eu-central-1.aws.neon.tech/savannah_staging/rest/v1';
 const db=createClient({auth:{adapter:SupabaseAuthAdapter(),url:AUTH_URL},dataApi:{url:DATA_URL}});
-const button=document.getElementById('startShift'),status=document.getElementById('status'),signIn=document.getElementById('signIn');
-let user=null,profile=null;
-function say(message){status.textContent=message;}
-async function checkSession(){
- try{
-  const {data,error}=await db.auth.getSession();
-  if(error)throw error;
-  user=data?.session?.user||null;
-  if(!user){say('Sign in to Savannah before starting a shift.');return;}
-  const {data:p,error:pe}=await db.from('profiles').select('role,account_status').eq('id',user.id).single();
-  if(pe)throw pe;
-  if(!p||p.account_status!=='active')throw new Error('Your account is not active. Contact a Savannah administrator.');
-  profile=p;signIn.textContent='Signed in · '+(user.email||p.role);
-  signIn.removeAttribute('href');signIn.style.textDecoration='none';signIn.style.color='#a9bfdc';
-  say('Signed in and ready. Select START when you are ready to begin.');
- }catch(error){say('Unable to verify your Savannah account: '+(error?.message||'Please try again.'));}
+const $=id=>document.getElementById(id);
+let user=null,profile=null,shiftMounted=false;
+const activeStatuses=['draft','trigger_failed','rework'];
+function say(t){$('status').textContent=t;}
+function setView(which){$('welcomeView').style.display=which==='welcome'?'block':'none';$('queueView').style.display=which==='queue'?'block':'none';}
+function makeTask(title,detail,status,href,kind){return {title,detail,status,href,kind};}
+async function loadAnnotatorQueue(){
+ const tasks=[];
+ const {data:docs2,error:e2}=await db.from('native_2d_documents').select('id,task_id,annotation_status,updated_at').eq('assigned_annotator_id',user.id).in('annotation_status',activeStatuses).order('updated_at',{ascending:false});
+ if(e2)throw e2;
+ for(const d of docs2||[]){const {data:t,error}=await db.from('native_2d_tasks').select('title').eq('id',d.task_id).single();if(error)throw error;tasks.push(makeTask(t.title,'Image annotation · Native 2D',d.annotation_status,'2d-studio.html?embedded=1','2D'));}
+ const {data:docsV,error:ev}=await db.from('vla_annotation_documents').select('id,task_id,annotation_status,updated_at').eq('assigned_annotator_id',user.id).in('annotation_status',activeStatuses).order('updated_at',{ascending:false});
+ if(ev)throw ev;
+ for(const d of docsV||[]){const {data:t,error}=await db.from('vla_tasks').select('video_title').eq('id',d.task_id).single();if(error)throw error;tasks.push(makeTask(t.video_title||'Video annotation task','Video intelligence · VLA',d.annotation_status,'vla-studio.html?embedded=1','VLA'));}
+ return tasks;
 }
-button.addEventListener('click',async()=>{
- if(button.disabled)return;
- button.disabled=true;button.textContent='STARTING SHIFT…';
+async function loadQaQueue(){
+ const tasks=[];
+ const {data:docs2,error:e2}=await db.from('native_2d_documents').select('id,task_id,annotation_status,submitted_at').eq('annotation_status','ready_for_main_qa').order('submitted_at',{ascending:true});
+ if(e2)throw e2;
+ for(const d of docs2||[]){const {data:t,error}=await db.from('native_2d_tasks').select('title').eq('id',d.task_id).single();if(error)throw error;tasks.push(makeTask(t.title,'Image annotation · Independent QA',d.annotation_status,'2d-studio.html?embedded=1','2D QA'));}
+ const {data:docsV,error:ev}=await db.from('vla_annotation_documents').select('id,task_id,annotation_status,submitted_at').eq('annotation_status','ready_for_main_qa').order('submitted_at',{ascending:true});
+ if(ev)throw ev;
+ for(const d of docsV||[]){const {data:t,error}=await db.from('vla_tasks').select('video_title').eq('id',d.task_id).single();if(error)throw error;tasks.push(makeTask(t.video_title||'Video QA task','Video intelligence · Independent QA',d.annotation_status,'vla-qa-studio.html?embedded=1','VLA QA'));}
+ return tasks;
+}
+function renderTasks(tasks){
+ const root=$('queueList');root.replaceChildren();
+ if(!tasks.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='No tasks are currently available in your queue. Your shift remains active. Use Refresh queue to check again.';root.append(empty);return;}
+ tasks.forEach(task=>{const b=document.createElement('button');b.type='button';b.className='task';const title=document.createElement('strong');title.textContent=task.title;const detail=document.createElement('small');detail.textContent=task.detail;const tag=document.createElement('span');tag.className='tag';tag.textContent=String(task.status||'assigned').replaceAll('_',' ');b.append(title,detail,tag);b.addEventListener('click',()=>openTask(task));root.append(b);});
+}
+function openTask(task){$('frameTitle').textContent=task.title+' · '+task.kind;$('taskFrame').src=task.href;$('editorFrame').style.display='block';$('editorFrame').scrollIntoView({behavior:'smooth',block:'start'});}
+async function refreshQueue(){
+ $('queueList').innerHTML='<div class="empty">Refreshing your queue…</div>';
  try{
-  if(!user||!profile){await checkSession();if(!user||!profile)throw new Error('Please sign in with an active Savannah account first.');}
-  const {data:existing,error:lookupError}=await db.from('studio_shift_sessions').select('id,status').eq('user_id',user.id).in('status',['working','on_break']).order('started_at',{ascending:false}).limit(1).maybeSingle();
-  if(lookupError)throw lookupError;
+  let tasks=[];
+  if(profile.role==='annotator')tasks=await loadAnnotatorQueue();
+  else if(['reviewer','qa','admin'].includes(profile.role))tasks=await loadQaQueue();
+  else if(profile.role==='team_lead'){$('queueSubtitle').textContent='Team oversight is available here. Your team assignment feed is being connected.';}
+  else if(profile.role==='client'){$('queueSubtitle').textContent='Client project access is managed through the client workspace, not an annotator shift.';}
+  renderTasks(tasks);
+ }catch(error){$('queueList').textContent='Could not load your queue: '+(error.message||'Please refresh and try again.');}
+}
+async function start(){
+ $('startShift').disabled=true;$('startShift').textContent='STARTING…';
+ try{
+  const {data:s,error:se}=await db.auth.getSession();if(se)throw se;user=s?.session?.user||null;
+  if(!user){say('Please sign in to Savannah before starting your shift.');throw new Error('Sign in required.');}
+  const {data:p,error:pe}=await db.from('profiles').select('role,account_status').eq('id',user.id).single();if(pe)throw pe;
+  if(!p||p.account_status!=='active')throw new Error('Your Savannah account is not active. Contact an administrator.');
+  profile=p;
+  if(profile.role==='client')throw new Error('Client accounts do not start annotator shifts. Open the client portal from your account instead.');
+  if(!['admin','annotator','reviewer','qa','team_lead'].includes(profile.role))throw new Error('This account does not have a Studio work role.');
+  const {data:existing,error:lookupError}=await db.from('studio_shift_sessions').select('id,status').eq('user_id',user.id).in('status',['working','on_break']).order('started_at',{ascending:false}).limit(1).maybeSingle();if(lookupError)throw lookupError;
   let session=existing;
-  if(!session){
-   const {data:created,error}=await db.from('studio_shift_sessions').insert({user_id:user.id,studio_role:profile.role==='qa'?'reviewer':profile.role,status:'working'}).select('id,status').single();
-   if(error)throw error;
-   if(!created?.id)throw new Error('The database did not confirm that your shift started.');
-   session=created;
-  }
-  if(session.status==='on_break'){
-   say('Your shift is currently on break. Opening your workspace so you can resume when ready.');
-  }else say('Shift started. Opening your assigned Savannah workspace…');
-  window.location.assign('client-portal.html');
- }catch(error){say(error?.message||'Could not start your shift. Please try again.');button.disabled=false;button.textContent='START';}
-});
-await checkSession();
+  if(!session){const {data:created,error}=await db.from('studio_shift_sessions').insert({user_id:user.id,studio_role:profile.role==='qa'?'reviewer':profile.role,status:'working'}).select('id,status').single();if(error)throw error;if(!created?.id)throw new Error('The database did not confirm that your shift started.');session=created;}
+  setView('queue');$('queueTitle').textContent=profile.role==='reviewer'||profile.role==='qa'?'Your QA queue':profile.role==='team_lead'?'Team workspace':'Your assigned work';
+  $('queueSubtitle').textContent='Your shift is '+(session.status==='on_break'?'on break':'active')+'. Select a task below to continue.';
+  if(!shiftMounted){await mountShiftControls({db,user,role:profile.role,anchorId:'shiftControls'});shiftMounted=true;}
+  await refreshQueue();
+ }catch(error){say(error.message||'Could not start your shift. Please try again.');}
+ finally{$('startShift').disabled=false;$('startShift').textContent='START';}
+}
+$('startShift').addEventListener('click',start);
+$('refreshQueue').addEventListener('click',refreshQueue);
+$('backWelcome').addEventListener('click',()=>setView('welcome'));
+$('closeFrame').addEventListener('click',()=>{$('taskFrame').src='about:blank';$('editorFrame').style.display='none';});
+const {data:s}=await db.auth.getSession();user=s?.session?.user||null;
+if(user){const {data:p}=await db.from('profiles').select('role,account_status').eq('id',user.id).single();if(p?.account_status==='active'){profile=p;$('signIn').textContent='Signed in · '+(user.email||p.role);$('signIn').removeAttribute('href');say('Signed in and ready. Press START to begin your shift and open your queue.');}else say('Your account is not active. Contact a Savannah administrator.');}
+else say('Sign in to Savannah before starting your shift.');
 </script>
-</body>
-</html>
+</body></html>
