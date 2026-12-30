@@ -80,7 +80,7 @@ function renderTasks(tasks){
  if(!tasks.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='No tasks are currently available in your queue. Your shift remains active. Use Refresh queue to check again.';root.append(empty);return;}
  tasks.forEach(task=>{const b=document.createElement('button');b.type='button';b.className='task';const title=document.createElement('strong');title.textContent=task.title;const detail=document.createElement('small');detail.textContent=task.detail;const tag=document.createElement('span');tag.className='tag';tag.textContent=String(task.status||'assigned').replaceAll('_',' ');b.append(title,detail,tag);b.addEventListener('click',()=>openTask(task));root.append(b);});
 }
-function openTask(task){$('frameTitle').textContent=task.title+' · '+task.kind;$('taskFrame').src=task.href;$('editorFrame').style.display='block';$('editorFrame').scrollIntoView({behavior:'smooth',block:'start'});}
+function openTask(task){$('frameTitle').textContent=task.title+' · '+task.kind;const separator=task.href.includes('?')?'&':'?';$('taskFrame').src=task.href+separator+'ui_build=20261230_2dtools';$('editorFrame').style.display='block';$('editorFrame').scrollIntoView({behavior:'smooth',block:'start'});}
 async function refreshQueue(){
  $('queueList').innerHTML='<div class="empty">Refreshing your queue…</div>';
  try{
