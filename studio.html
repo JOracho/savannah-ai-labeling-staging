@@ -50,7 +50,7 @@ const AUTH_URL='https://ep-proud-frost-b9l8tcnp.neonauth.c-7.eu-central-1.aws.ne
 const DATA_URL='https://ep-proud-frost-b9l8tcnp.apirest.c-7.eu-central-1.aws.neon.tech/savannah_staging/rest/v1';
 const db=createClient({auth:{adapter:SupabaseAuthAdapter(),url:AUTH_URL},dataApi:{url:DATA_URL}});
 const $=id=>document.getElementById(id);
-let user=null,profile=null,shiftMounted=false;
+let user=null,profile=null,shiftMounted=false,currentTask=null;
 const activeStatuses=['draft','trigger_failed','rework'];
 function say(t){$('status').textContent=t;}
 function setView(which){$('welcomeView').style.display=which==='welcome'?'block':'none';$('queueView').style.display=which==='queue'?'block':'none';}
@@ -80,7 +80,17 @@ function renderTasks(tasks){
  if(!tasks.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='No tasks are currently available in your queue. Your shift remains active. Use Refresh queue to check again.';root.append(empty);return;}
  tasks.forEach(task=>{const b=document.createElement('button');b.type='button';b.className='task';const title=document.createElement('strong');title.textContent=task.title;const detail=document.createElement('small');detail.textContent=task.detail;const tag=document.createElement('span');tag.className='tag';tag.textContent=String(task.status||'assigned').replaceAll('_',' ');b.append(title,detail,tag);b.addEventListener('click',()=>openTask(task));root.append(b);});
 }
-function openTask(task){$('frameTitle').textContent=task.title+' · '+task.kind;const separator=task.href.includes('?')?'&':'?';$('taskFrame').src=task.href+separator+'ui_build=20261230_2dtools';$('editorFrame').style.display='block';$('editorFrame').scrollIntoView({behavior:'smooth',block:'start'});}
+function openTask(task){currentTask=task;$('frameTitle').textContent=task.title+' · '+task.kind;const separator=task.href.includes('?')?'&':'?';$('taskFrame').src=task.href+separator+'ui_build=20261230_2dtools';$('editorFrame').style.display='block';$('editorFrame').scrollIntoView({behavior:'smooth',block:'start'});}
+async function saveEmbeddedTaskBeforeBreak(){
+ const frame=$('taskFrame');if($('editorFrame').style.display==='none'||!frame.contentWindow)return true;
+ const requestId='break-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+ return await new Promise(resolve=>{
+  let settled=false;const finish=ok=>{if(settled)return;settled=true;window.removeEventListener('message',receive);clearTimeout(timeout);resolve(ok);};
+  const receive=event=>{if(event.origin!==window.location.origin||event.source!==frame.contentWindow||event.data?.type!=='savannah:prepare-break-result'||event.data?.requestId!==requestId)return;finish(event.data.ok===true);};
+  const timeout=setTimeout(()=>finish(false),15000);window.addEventListener('message',receive);
+  frame.contentWindow.postMessage({type:'savannah:prepare-break',requestId},window.location.origin);
+ });
+}
 async function refreshQueue(){
  $('queueList').innerHTML='<div class="empty">Refreshing your queue…</div>';
  try{
@@ -107,7 +117,7 @@ async function start(){
   if(!session){const {data:created,error}=await db.from('studio_shift_sessions').insert({user_id:user.id,studio_role:profile.role==='qa'?'reviewer':profile.role,status:'working'}).select('id,status').single();if(error)throw error;if(!created?.id)throw new Error('The database did not confirm that your shift started.');session=created;}
   setView('queue');$('queueTitle').textContent=profile.role==='reviewer'||profile.role==='qa'?'Your QA queue':profile.role==='team_lead'?'Team workspace':'Your assigned work';
   $('queueSubtitle').textContent='Your shift is '+(session.status==='on_break'?'on break':'active')+'. Select a task below to continue.';
-  if(!shiftMounted){await mountShiftControls({db,user,role:profile.role,anchorId:'shiftControls'});shiftMounted=true;}
+  if(!shiftMounted){await mountShiftControls({db,user,role:profile.role,anchorId:'shiftControls',beforeBreak:saveEmbeddedTaskBeforeBreak,onBreak:()=>{if(currentTask){$('taskFrame').src='about:blank';$('editorFrame').style.display='none';}$('queueView').scrollIntoView({behavior:'smooth',block:'start'});},onResume:()=>{if(currentTask)openTask(currentTask);else $('queueView').scrollIntoView({behavior:'smooth',block:'start'});}});shiftMounted=true;}
   await refreshQueue();
  }catch(error){say(error.message||'Could not start your shift. Please try again.');}
  finally{$('startShift').disabled=false;$('startShift').textContent='START';}
