@@ -62,7 +62,7 @@ export async function mountPortalShiftStart({db,user,role,anchorId,targetId,task
  const timer=setInterval(()=>{if(session){timerDisplay.textContent=formatSeconds(activeWorkSeconds(session));timerState.textContent=session.status==='on_break'?'Paused · timer resumes when work resumes':'Timer running';}},1000);
  return ()=>{clearInterval(timer);card.remove();document.getElementById(id+'Task')?.remove();};
 }
-export async function mountShiftControls({db,user,role,anchorId='pageMessage',onStatusChange=()=>{},beforeStop=async()=>true}){
+export async function mountShiftControls({db,user,role,anchorId='pageMessage',onStatusChange=()=>{},beforeStop=async()=>true,beforeBreak=async()=>true,onBreak=()=>{},onResume=()=>{}}){
  const anchor=document.getElementById(anchorId);if(!anchor||!db||!user?.id)return;
  document.getElementById('studioShiftControls')?.remove();
  const host=document.createElement('section');host.id='studioShiftControls';host.style.cssText='background:#fff;border:1px solid #d9dfd6;border-radius:9px;padding:13px 15px;margin:12px 0;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;box-shadow:0 4px 16px #183d2b0a';
@@ -102,14 +102,17 @@ export async function mountShiftControls({db,user,role,anchorId='pageMessage',on
  }));
  pause.addEventListener('click',()=>act(async()=>{
   if(!session||session.status!=='working')return;
+  const ready=await beforeBreak();if(ready===false)throw new Error('Work could not be saved. Your shift remains active.');
   const {data,error}=await db.from('studio_shift_sessions').update({status:'on_break',break_started_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',session.id).eq('status','working').select('id').maybeSingle();
   if(error)throw error;if(!data)throw new Error('Shift state changed in another tab. Refresh this page.');
+  onBreak();
  }));
  resume.addEventListener('click',()=>act(async()=>{
   if(!session||session.status!=='on_break')return;
   const seconds=Math.max(0,Math.floor((Date.now()-new Date(session.break_started_at).getTime())/1000));
   const {data,error}=await db.from('studio_shift_sessions').update({status:'working',break_started_at:null,total_break_seconds:Number(session.total_break_seconds||0)+seconds,updated_at:new Date().toISOString()}).eq('id',session.id).eq('status','on_break').select('id').maybeSingle();
   if(error)throw error;if(!data)throw new Error('Shift state changed in another tab. Refresh this page.');
+  onResume();
  }));
  stop.addEventListener('click',()=>act(async()=>{
   if(!session)return;
