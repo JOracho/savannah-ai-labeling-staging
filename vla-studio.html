@@ -378,6 +378,7 @@ $('exportJson').addEventListener('click',()=>{
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='savannah-vla-portfolio-001-annotations.json';a.click();URL.revokeObjectURL(url);
 });
 $('stepBack').addEventListener('click',()=>seek(current()-frameStep()));$('stepForward').addEventListener('click',()=>seek(current()+frameStep()));$('pauseVideo').addEventListener('click',()=>video.pause());
+window.addEventListener('message',async event=>{if(event.origin!==window.location.origin||event.source!==window.parent||event.data?.type!=='savannah:prepare-break')return;let ok=true;try{if(dirty){if(saveTimer){clearTimeout(saveTimer);saveTimer=null;}ok=await saveDocument(false);}}catch(error){ok=false;}window.parent.postMessage({type:'savannah:prepare-break-result',requestId:event.data.requestId,ok:ok===true},window.location.origin);});
 initialise();
 </script>
 </body>
